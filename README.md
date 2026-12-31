@@ -36,7 +36,7 @@ npm run preview
 
 1. Crea un proyecto gratuito en [supabase.com](https://supabase.com/dashboard).
 2. Ve a **SQL Editor → New Query**, copia y pega el contenido completo de [`supabase_setup.sql`](./supabase_setup.sql) y presiona **Run**.
-   - Esto crea la tabla `public.user_progress` vinculada a `auth.users` con columnas `jsonb` (`completed_items`, `notes`, `sessions`, `streak_data`), el trigger de `updated_at` y las políticas de **Row Level Security (RLS)**.
+   - Esto crea la tabla `public.user_progress` vinculada a `auth.users` con columnas `jsonb` (`completed_items`, `notes`, `custom_resources`, `sessions`, `streak_data`), una migración segura (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) si la tabla ya existía, el trigger de `updated_at` y las políticas de **Row Level Security (RLS)**.
 3. Ve a **Project Settings → API** y copia:
    - **Project URL** (`VITE_SUPABASE_URL`)
    - **anon public key** (`VITE_SUPABASE_ANON_KEY`)
@@ -67,6 +67,6 @@ El repositorio incluye el workflow automático [`.github/workflows/deploy.yml`](
 ## 4. Funcionalidades Incluidas
 
 - **Dashboard de Telemetría:** Anillo radial global, resumen por Bloque con barras segmentadas, racha de estudio (streak) de 7 días y botón **Continuar donde dejé**.
-- **Mapa de Ruta Interactivo:** 3 Bloques, 8 Módulos desplegables, 35 subtemas y 8 Criterios de Pase (*Boss Check*) que otorgan el badge `100% DOMINADO`, más notas personales colapsables por módulo.
+- **Mapa de Ruta Interactivo:** 3 Bloques, 8 Módulos desplegables, 35 subtemas y 8 Criterios de Pase (*Boss Check*) que otorgan el badge `100% DOMINADO`, sección colapsable **`MATERIAL DE ESTUDIO // INTEL`** con 26 recursos curados + links propios (agregar/eliminar) y notas personales por módulo.
 - **Timer Pomodoro:** Presets `25m / 45m / 60m / 5m / 15m`, registro rápido manual, sonido opcional al finalizar y gráfico ecualizador de minutos estudiados en los últimos 7 días.
 - **Sync / Ajustes:** Login/Registro/Logout HUD con Supabase, sincronización automática e inteligente por `updated_at`, respaldo manual Exportar/Importar JSON y reinicio con doble confirmación.

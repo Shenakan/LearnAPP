@@ -6,15 +6,20 @@ import {
   createEmptyState,
   getLocalDateKey,
   loadLocalState,
+  normalizeResourceUrl,
   recordTodayActivity,
   sanitizeState,
   saveLocalState,
 } from '../lib/storage.js';
 
 function isStateEmpty(state) {
+  const hasCustomResources = Object.values(state.customResources || {}).some(
+    (list) => Array.isArray(list) && list.length > 0,
+  );
   return (
     Object.keys(state.completedItems || {}).length === 0 &&
     Object.keys(state.notes || {}).length === 0 &&
+    !hasCustomResources &&
     (state.sessions || []).length === 0 &&
     (state.streakData?.activeDates || []).length === 0
   );
@@ -24,10 +29,19 @@ function rowToState(row) {
   return sanitizeState({
     completedItems: row.completed_items,
     notes: row.notes,
+    customResources: row.custom_resources,
     sessions: row.sessions,
     streakData: row.streak_data,
     updatedAt: row.updated_at,
   });
+}
+
+function formatSupabaseError(err, fallbackMessage) {
+  const raw = err?.message || fallbackMessage;
+  if (/custom_resources/i.test(raw)) {
+    return 'Falta la columna custom_resources en Supabase. Vuelve a ejecutar supabase_setup.sql en SQL Editor.';
+  }
+  return raw;
 }
 
 export function useStudyProgress({ onNotify } = {}) {
@@ -75,6 +89,7 @@ export function useStudyProgress({ onNotify } = {}) {
         user_id: targetUser.id,
         completed_items: targetState.completedItems,
         notes: targetState.notes,
+        custom_resources: targetState.customResources || {},
         sessions: targetState.sessions,
         streak_data: targetState.streakData,
         updated_at: targetState.updatedAt,
@@ -94,7 +109,7 @@ export function useStudyProgress({ onNotify } = {}) {
       setSyncError(null);
       return true;
     } catch (err) {
-      const message = err?.message || 'Error al sincronizar con Supabase.';
+      const message = formatSupabaseError(err, 'Error al sincronizar con Supabase.');
       setSyncError(message);
       setSyncStatus('offline');
       return false;
@@ -144,7 +159,7 @@ export function useStudyProgress({ onNotify } = {}) {
 
           const { data, error } = await supabase
             .from('user_progress')
-            .select('completed_items, notes, sessions, streak_data, updated_at')
+            .select('completed_items, notes, custom_resources, sessions, streak_data, updated_at')
             .eq('user_id', activeUser.id)
             .maybeSingle();
 
@@ -203,7 +218,7 @@ export function useStudyProgress({ onNotify } = {}) {
           const ok = await pushStateToCloud(local, activeUser);
           return { ok, direction: 'push' };
         } catch (err) {
-          const message = err?.message || 'No se pudo conectar con Supabase.';
+          const message = formatSupabaseError(err, 'No se pudo conectar con Supabase.');
           setSyncError(message);
           setSyncStatus('offline');
           return { ok: false, error: message };
@@ -355,6 +370,67 @@ export function useStudyProgress({ onNotify } = {}) {
     [commitState],
   );
 
+  const addCustomResource = useCallback(
+    (moduleId, { title, url, type = 'docs', lang = 'ES' }) => {
+      const cleanTitle = typeof title === 'string' ? title.trim() : '';
+      const cleanUrl = normalizeResourceUrl(url);
+      if (!cleanTitle || !cleanUrl) {
+        return { ok: false, error: 'Ingresa un título y una URL válida (http/https).' };
+      }
+
+      const validType = ['docs', 'interactive', 'course', 'video'].includes(type) ? type : 'docs';
+      const validLang = lang === 'EN' ? 'EN' : 'ES';
+
+      const newResource = {
+        id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title: cleanTitle,
+        url: cleanUrl,
+        type: validType,
+        lang: validLang,
+        isCustom: true,
+      };
+
+      commitState((prev) => {
+        const currentMap = prev.customResources || {};
+        const existingList = Array.isArray(currentMap[moduleId]) ? currentMap[moduleId] : [];
+        return {
+          ...prev,
+          customResources: {
+            ...currentMap,
+            [moduleId]: [...existingList, newResource],
+          },
+        };
+      }, 450);
+
+      emit('Recurso guardado en el módulo', 'cyan');
+      return { ok: true, resource: newResource };
+    },
+    [commitState, emit],
+  );
+
+  const deleteCustomResource = useCallback(
+    (moduleId, resourceId) => {
+      commitState((prev) => {
+        const currentMap = prev.customResources || {};
+        const existingList = Array.isArray(currentMap[moduleId]) ? currentMap[moduleId] : [];
+        const nextList = existingList.filter((item) => item.id !== resourceId);
+        const nextMap = { ...currentMap };
+        if (nextList.length > 0) {
+          nextMap[moduleId] = nextList;
+        } else {
+          delete nextMap[moduleId];
+        }
+        return {
+          ...prev,
+          customResources: nextMap,
+        };
+      }, 450);
+
+      emit('Recurso eliminado', 'neutral');
+    },
+    [commitState, emit],
+  );
+
   const addSession = useCallback(
     ({ durationMinutes, moduleId = 'general', label = '' }) => {
       const mins = Math.max(1, Math.round(Number(durationMinutes) || 0));
@@ -495,6 +571,7 @@ export function useStudyProgress({ onNotify } = {}) {
   return {
     completedItems: state.completedItems,
     notes: state.notes,
+    customResources: state.customResources || {},
     sessions: state.sessions,
     streakData: state.streakData,
     updatedAt: state.updatedAt,
@@ -513,6 +590,8 @@ export function useStudyProgress({ onNotify } = {}) {
     syncError,
     toggleItem,
     updateNote,
+    addCustomResource,
+    deleteCustomResource,
     addSession,
     deleteSession,
     syncNow: syncWithCloud,

@@ -17,7 +17,9 @@ import {
   createEmptyState,
   getLastNDaysKeys,
   getLocalDateKey,
+  normalizeResourceUrl,
   recordTodayActivity,
+  sanitizeCustomResources,
   validateImportedBackup,
 } from '../src/lib/storage.js';
 
@@ -221,6 +223,76 @@ test('validateImportedBackup supports camelCase, snake_case, and rejects invalid
   assert.throws(() => validateImportedBackup([]));
   assert.throws(() => validateImportedBackup({ foo: 'bar' }));
 
+  // Backup con customResources en camelCase y custom_resources en snake_case
+  const withCustomCamel = validateImportedBackup({
+    customResources: {
+      'mod-1.1': [
+        { id: 'c1', title: 'Video CLI', url: 'https://youtu.be/dQw4w9WgXcQ', type: 'video', lang: 'ES' },
+      ],
+    },
+  });
+  assert.equal(withCustomCamel.customResources['mod-1.1'].length, 1);
+  assert.equal(withCustomCamel.customResources['mod-1.1'][0].isCustom, true);
+
+  const withCustomSnake = validateImportedBackup({
+    custom_resources: {
+      'mod-2.1': [
+        { id: 'c2', title: 'SQL Guide', url: 'sqlbolt.com', type: 'interactive', lang: 'EN' },
+      ],
+    },
+  });
+  assert.equal(withCustomSnake.customResources['mod-2.1'][0].url, 'https://sqlbolt.com/');
+
+  // Backups legacy sin customResources siguen siendo válidos
+  assert.deepEqual(camel.customResources, {});
+
   const empty = createEmptyState();
   assert.deepEqual(empty.sessions, []);
+  assert.deepEqual(empty.customResources, {});
+});
+
+test('all 8 modules include curated valid resources (26 total)', () => {
+  const allModules = getAllModules();
+  const seenIds = new Set();
+  const validTypes = new Set(['docs', 'interactive', 'course', 'video']);
+  const validLangs = new Set(['ES', 'EN']);
+  let totalResources = 0;
+
+  for (const mod of allModules) {
+    assert.ok(Array.isArray(mod.resources), `${mod.code} missing resources array`);
+    assert.ok(mod.resources.length >= 3, `${mod.code} should have at least 3 resources`);
+    for (const res of mod.resources) {
+      assert.ok(res.id && !seenIds.has(res.id), `duplicate or missing id: ${res.id}`);
+      seenIds.add(res.id);
+      assert.ok(res.title && res.title.trim().length > 0);
+      assert.ok(res.url.startsWith('https://'), `expected https:// URL for ${res.id}: ${res.url}`);
+      assert.equal(normalizeResourceUrl(res.url), res.url);
+      assert.ok(validTypes.has(res.type), `invalid type for ${res.id}: ${res.type}`);
+      assert.ok(validLangs.has(res.lang), `invalid lang for ${res.id}: ${res.lang}`);
+      totalResources += 1;
+    }
+  }
+
+  assert.equal(totalResources, 26);
+});
+
+test('normalizeResourceUrl and sanitizeCustomResources block unsafe/invalid URLs', () => {
+  assert.equal(normalizeResourceUrl('https://pytorch.org/'), 'https://pytorch.org/');
+  assert.equal(normalizeResourceUrl('sqlbolt.com'), 'https://sqlbolt.com/');
+  assert.equal(normalizeResourceUrl('javascript:alert(1)'), null);
+  assert.equal(normalizeResourceUrl('data:text/html,hi'), null);
+  assert.equal(normalizeResourceUrl('not-a-url'), null);
+  assert.equal(normalizeResourceUrl(''), null);
+
+  const sanitized = sanitizeCustomResources({
+    'mod-1.1': [
+      { id: 'ok', title: 'Valid', url: 'https://youtu.be/abc', type: 'video', lang: 'ES' },
+      { id: 'bad1', title: 'XSS', url: 'javascript:alert(1)', type: 'docs', lang: 'ES' },
+      { id: 'bad2', title: '   ', url: 'https://example.com', type: 'docs', lang: 'ES' },
+    ],
+    'mod-1.2': 'not-an-array',
+  });
+  assert.equal(sanitized['mod-1.1'].length, 1);
+  assert.equal(sanitized['mod-1.1'][0].id, 'ok');
+  assert.equal(sanitized['mod-1.2'], undefined);
 });

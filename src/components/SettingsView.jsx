@@ -8,8 +8,10 @@ import {
   HardDrive,
   LogIn,
   LogOut,
+  Play,
   RefreshCw,
   Smartphone,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -23,6 +25,10 @@ export function SettingsView({
   lastSyncedAt,
   syncError,
   updatedAt,
+  effectsEnabled = true,
+  prefersReducedMotion = false,
+  onToggleEffects,
+  onReplaySplash,
   onOpenAuth,
   onSignOut,
   onSyncNow,
@@ -265,6 +271,65 @@ export function SettingsView({
                 onChange={handleFileChange}
                 className="hidden"
               />
+            </div>
+          </HudCard>
+
+          {/* Efectos Visuales (Alive Geometry) */}
+          <HudCard
+            variant={effectsEnabled ? 'cyan' : 'neutral'}
+            label="VISUAL_ENGINE // ALIVE GEOMETRY"
+            statusTag={effectsEnabled ? '60FPS ACTIVO' : 'AHORRO BATERÍA'}
+            innerClassName="p-5 space-y-3.5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-white font-semibold text-sm">
+                  <Sparkles className="h-4 w-4 text-[#00F0FF]" />
+                  <span>Fondo de ondas y logo vivo</span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  Malla triangular interactiva estilo BMW Vision Next 100 y logo facetado
+                  animado. Se pausa automáticamente cuando la pestaña no está visible.
+                </p>
+              </div>
+            </div>
+
+            {prefersReducedMotion && (
+              <p className="font-mono text-[10px] text-[#FFB36B]">
+                Preferencia del sistema detectada: movimiento reducido.
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onToggleEffects}
+                className={`hud-chamfer-sm flex min-h-[46px] flex-1 items-center justify-center gap-2 border px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.1em] transition active:scale-[0.98] ${
+                  effectsEnabled
+                    ? 'border-[#00F0FF]/60 bg-[#00F0FF]/15 text-[#9BF8FF] shadow-glow-cyan hover:bg-[#00F0FF]/25'
+                    : 'border-white/15 bg-[#070B12]/80 text-slate-300 hover:border-[#00F0FF]/35 hover:text-white'
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    effectsEnabled
+                      ? 'bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]'
+                      : 'bg-slate-600'
+                  }`}
+                />
+                <span>EFECTOS VISUALES: {effectsEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+
+              {effectsEnabled && typeof onReplaySplash === 'function' && (
+                <button
+                  type="button"
+                  onClick={onReplaySplash}
+                  className="hud-chamfer-sm inline-flex min-h-[46px] items-center justify-center gap-1.5 border border-[#A855F7]/45 bg-[#A855F7]/15 px-3.5 py-2 font-mono text-[11px] font-semibold text-[#E2C6FF] transition hover:bg-[#A855F7]/25 active:scale-[0.98]"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  <span>Ver intro</span>
+                </button>
+              )}
             </div>
           </HudCard>
 

@@ -115,10 +115,77 @@ export function calculateStreakMetrics(streakData) {
   };
 }
 
+const ALLOWED_RESOURCE_TYPES = new Set(['docs', 'interactive', 'course', 'video']);
+const ALLOWED_RESOURCE_LANGS = new Set(['ES', 'EN']);
+
+export function normalizeResourceUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  // Rechaza esquemas peligrosos explícitos
+  if (/^(javascript|data|vbscript|file):/i.test(trimmed)) {
+    return null;
+  }
+
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (!parsed.hostname || !parsed.hostname.includes('.')) {
+      return null;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+export function sanitizeCustomResources(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+
+  const cleaned = {};
+  for (const [moduleId, list] of Object.entries(raw)) {
+    if (!Array.isArray(list)) continue;
+    const validItems = [];
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue;
+      const title = typeof item.title === 'string' ? item.title.trim() : '';
+      const url = normalizeResourceUrl(item.url);
+      if (!title || !url) continue;
+      const type = ALLOWED_RESOURCE_TYPES.has(item.type) ? item.type : 'docs';
+      const lang = ALLOWED_RESOURCE_LANGS.has(item.lang) ? item.lang : 'ES';
+      const id =
+        typeof item.id === 'string' && item.id.trim()
+          ? item.id.trim()
+          : `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      validItems.push({
+        id,
+        title,
+        url,
+        type,
+        lang,
+        isCustom: true,
+      });
+    }
+    if (validItems.length > 0) {
+      cleaned[moduleId] = validItems;
+    }
+  }
+  return cleaned;
+}
+
 export function createEmptyState() {
   return {
     completedItems: {},
     notes: {},
+    customResources: {},
     sessions: [],
     streakData: {
       activeDates: [],
@@ -138,6 +205,8 @@ export function sanitizeState(raw) {
     raw && typeof raw.notes === 'object' && raw.notes !== null && !Array.isArray(raw.notes)
       ? { ...raw.notes }
       : {};
+
+  const customResources = sanitizeCustomResources(raw?.customResources);
 
   const sessions = Array.isArray(raw?.sessions)
     ? raw.sessions.filter(
@@ -160,6 +229,7 @@ export function sanitizeState(raw) {
   return {
     completedItems,
     notes,
+    customResources,
     sessions,
     streakData,
     updatedAt,
@@ -194,6 +264,7 @@ export function validateImportedBackup(raw) {
   const candidate = {
     completedItems: raw.completedItems ?? raw.completed_items,
     notes: raw.notes,
+    customResources: raw.customResources ?? raw.custom_resources,
     sessions: raw.sessions,
     streakData: raw.streakData ?? raw.streak_data,
     updatedAt: raw.updatedAt ?? raw.updated_at ?? new Date().toISOString(),
@@ -202,6 +273,7 @@ export function validateImportedBackup(raw) {
   const hasKnownKey =
     candidate.completedItems !== undefined ||
     candidate.notes !== undefined ||
+    candidate.customResources !== undefined ||
     candidate.sessions !== undefined ||
     candidate.streakData !== undefined;
 
@@ -212,6 +284,7 @@ export function validateImportedBackup(raw) {
   return sanitizeState({
     completedItems: candidate.completedItems ?? {},
     notes: candidate.notes ?? {},
+    customResources: candidate.customResources ?? {},
     sessions: candidate.sessions ?? [],
     streakData: candidate.streakData ?? { activeDates: [], longestStreak: 0 },
     updatedAt: candidate.updatedAt,

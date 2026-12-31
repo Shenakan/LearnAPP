@@ -5,8 +5,8 @@ import {
   Flame,
   Map,
   Timer,
-  Terminal,
 } from 'lucide-react';
+import { AppLogo } from './AppLogo.jsx';
 import { SegmentedBar, SyncBadge } from './HudPrimitives.jsx';
 
 const NAV_ITEMS = [
@@ -24,15 +24,16 @@ export function DesktopSidebar({
   syncStatus,
   user,
   timer,
+  effectsEnabled = true,
   onOpenSync,
 }) {
   return (
-    <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 md:left-0 z-30 border-r border-[#00F0FF]/15 bg-[#080D16]/90 backdrop-blur-xl">
+    <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 md:left-0 z-30 border-r border-[#00F0FF]/15 bg-[#080D16]/85 backdrop-blur-xl">
       {/* Header identidad HUD */}
       <div className="border-b border-[#00F0FF]/15 px-5 py-5">
         <div className="flex items-center gap-3">
-          <div className="hud-chamfer-sm flex h-10 w-10 items-center justify-center border border-[#00F0FF]/45 bg-[#00F0FF]/10 shadow-glow-cyan">
-            <Terminal className="h-5 w-5 text-[#00F0FF]" />
+          <div className="hud-chamfer-sm flex h-11 w-11 items-center justify-center border border-[#00F0FF]/40 bg-[#070B12]/80 shadow-glow-cyan">
+            <AppLogo size={36} mode={effectsEnabled ? 'live' : 'static'} />
           </div>
           <div>
             <div className="font-mono text-sm font-bold tracking-[0.14em] text-white">
@@ -140,17 +141,24 @@ export function DesktopSidebar({
   );
 }
 
-export function MobileTopBar({ streakMetrics, syncStatus, timer, onOpenSync, onSelectTab }) {
+export function MobileTopBar({
+  streakMetrics,
+  syncStatus,
+  timer,
+  effectsEnabled = true,
+  onOpenSync,
+  onSelectTab,
+}) {
   return (
-    <header className="md:hidden sticky top-0 z-30 pt-safe border-b border-[#00F0FF]/15 bg-[#070B12]/90 backdrop-blur-xl">
+    <header className="md:hidden sticky top-0 z-30 pt-safe border-b border-[#00F0FF]/15 bg-[#070B12]/85 backdrop-blur-xl">
       <div className="flex h-14 items-center justify-between px-3.5 gap-2">
         <button
           type="button"
           onClick={() => onSelectTab('dashboard')}
           className="flex items-center gap-2 min-w-0"
         >
-          <div className="hud-chamfer-xs flex h-8 w-8 shrink-0 items-center justify-center border border-[#00F0FF]/45 bg-[#00F0FF]/10">
-            <Terminal className="h-4 w-4 text-[#00F0FF]" />
+          <div className="hud-chamfer-xs flex h-9 w-9 shrink-0 items-center justify-center border border-[#00F0FF]/40 bg-[#070B12]/80">
+            <AppLogo size={30} mode={effectsEnabled ? 'live' : 'static'} />
           </div>
           <div className="truncate text-left">
             <div className="font-mono text-xs font-bold tracking-[0.14em] text-white leading-tight">

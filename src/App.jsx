@@ -4,14 +4,20 @@ import { getGlobalStats } from './data/curriculum.js';
 import { playHudChime } from './lib/storage.js';
 import { useStudyProgress } from './hooks/useStudyProgress.js';
 import { usePomodoroTimer } from './hooks/usePomodoroTimer.js';
+import { useVisualEffects } from './hooks/useVisualEffects.js';
 import { DesktopSidebar, MobileBottomNav, MobileTopBar } from './components/Navigation.jsx';
 import { DashboardView } from './components/DashboardView.jsx';
 import { RoadmapView } from './components/RoadmapView.jsx';
 import { TimerView } from './components/TimerView.jsx';
 import { SettingsView } from './components/SettingsView.jsx';
 import { AuthModal } from './components/AuthModal.jsx';
+import { SplashScreen } from './components/SplashScreen.jsx';
+import { TriangleWaveBackground } from './components/TriangleWaveBackground.jsx';
 
 export default function App() {
+  const { effectsEnabled, prefersReducedMotion, toggleEffects } = useVisualEffects();
+  const [showSplash, setShowSplash] = useState(() => effectsEnabled);
+  const [hasEntered, setHasEntered] = useState(() => !effectsEnabled);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedBlockId, setSelectedBlockId] = useState('block-01');
   const [focusTarget, setFocusTarget] = useState(null);
@@ -92,11 +98,33 @@ export default function App() {
     setFocusTarget(null);
   }, []);
 
+  const handleSplashComplete = useCallback(() => {
+    setShowSplash(false);
+    setHasEntered(true);
+  }, []);
+
+  const handleReplaySplash = useCallback(() => {
+    setShowSplash(true);
+  }, []);
+
   return (
     <div className="relative min-h-screen text-slate-100">
+      {/* Fondo vivo estilo BMW Vision Next 100 ("mar de triángulos") */}
+      <TriangleWaveBackground enabled={effectsEnabled} />
+
       {/* Capas fijas de fondo técnico HUD */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 hud-bg-grid opacity-80" />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 hud-bg-rings" />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 hud-bg-grid transition-opacity duration-500 ${
+          effectsEnabled ? 'opacity-35' : 'opacity-80'
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 hud-bg-rings transition-opacity duration-500 ${
+          effectsEnabled ? 'opacity-45' : 'opacity-90'
+        }`}
+      />
 
       {/* Sidebar Desktop (>= 768px) */}
       <DesktopSidebar
@@ -107,6 +135,7 @@ export default function App() {
         syncStatus={progress.syncStatus}
         user={progress.user}
         timer={timer}
+        effectsEnabled={effectsEnabled}
         onOpenSync={handleOpenSync}
       />
 
@@ -115,12 +144,17 @@ export default function App() {
         streakMetrics={progress.streakMetrics}
         syncStatus={progress.syncStatus}
         timer={timer}
+        effectsEnabled={effectsEnabled}
         onOpenSync={handleOpenSync}
         onSelectTab={handleSelectTab}
       />
 
       {/* Contenido Principal */}
-      <main className="relative z-10 md:pl-64 lg:pl-72">
+      <main
+        className={`relative z-10 md:pl-64 lg:pl-72 ${
+          hasEntered && effectsEnabled && !showSplash ? 'animate-hud-reveal' : ''
+        }`}
+      >
         <div className="mx-auto w-full max-w-6xl px-4 py-5 pb-28 sm:px-6 sm:py-7 md:pb-12">
           {activeTab === 'dashboard' && (
             <DashboardView
@@ -142,8 +176,11 @@ export default function App() {
               onSelectBlock={setSelectedBlockId}
               completedItems={progress.completedItems}
               notes={progress.notes}
+              customResources={progress.customResources}
               onToggleItem={handleToggleItem}
               onUpdateNote={progress.updateNote}
+              onAddCustomResource={progress.addCustomResource}
+              onDeleteCustomResource={progress.deleteCustomResource}
               focusTarget={focusTarget}
               onClearFocusTarget={clearFocusTarget}
             />
@@ -175,6 +212,10 @@ export default function App() {
               onExportBackup={progress.exportBackup}
               onImportBackup={progress.importBackup}
               onResetProgress={progress.resetProgress}
+              effectsEnabled={effectsEnabled}
+              prefersReducedMotion={prefersReducedMotion}
+              onToggleEffects={toggleEffects}
+              onReplaySplash={handleReplaySplash}
               onNotify={showToast}
             />
           )}
@@ -183,6 +224,9 @@ export default function App() {
 
       {/* Bottom Nav Mobile (< 768px) */}
       <MobileBottomNav activeTab={activeTab} onSelectTab={handleSelectTab} />
+
+      {/* Splash Screen de entrada (no bloquea la carga de Supabase en segundo plano) */}
+      {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
 
       {/* Modal de Autenticación HUD */}
       <AuthModal

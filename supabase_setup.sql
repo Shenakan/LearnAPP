@@ -9,10 +9,15 @@ create table if not exists public.user_progress (
   user_id uuid primary key references auth.users(id) on delete cascade,
   completed_items jsonb not null default '{}'::jsonb,
   notes jsonb not null default '{}'::jsonb,
+  custom_resources jsonb not null default '{}'::jsonb,
   sessions jsonb not null default '[]'::jsonb,
   streak_data jsonb not null default '{"activeDates": [], "longestStreak": 0}'::jsonb,
   updated_at timestamptz not null default timezone('utc'::text, now())
 );
+
+-- Migración idempotente por si la tabla ya existía sin custom_resources
+alter table public.user_progress
+  add column if not exists custom_resources jsonb not null default '{}'::jsonb;
 
 -- 2. Función + trigger para mantener updated_at actualizado automáticamente
 create or replace function public.handle_updated_at()

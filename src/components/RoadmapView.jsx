@@ -1,14 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
   EyeOff,
   FileText,
   Filter,
+  Gamepad2,
+  GraduationCap,
+  PlayCircle,
+  Plus,
   Search,
   Shield,
   Sparkles,
+  Trash2,
   Trophy,
   X,
 } from 'lucide-react';
@@ -17,15 +24,58 @@ import {
   getBlockStats,
   getModuleStats,
 } from '../data/curriculum.js';
+import { normalizeResourceUrl } from '../lib/storage.js';
 import { CodeText, HudCard, SegmentedBar } from './HudPrimitives.jsx';
+
+const RESOURCE_TYPE_META = {
+  docs: {
+    Icon: BookOpen,
+    label: 'DOCS',
+    badgeClass: 'border-[#00F0FF]/35 bg-[#00F0FF]/10 text-[#9BF8FF]',
+    iconClass: 'text-[#00F0FF]',
+  },
+  interactive: {
+    Icon: Gamepad2,
+    label: 'INTERACTIVE',
+    badgeClass: 'border-[#00F0FF]/45 bg-[#00F0FF]/15 text-[#7CF7FF]',
+    iconClass: 'text-[#00F0FF]',
+  },
+  course: {
+    Icon: GraduationCap,
+    label: 'COURSE',
+    badgeClass: 'border-[#A855F7]/45 bg-[#A855F7]/15 text-[#E2C6FF]',
+    iconClass: 'text-[#C084FC]',
+  },
+  video: {
+    Icon: PlayCircle,
+    label: 'VIDEO',
+    badgeClass: 'border-[#A855F7]/50 bg-[#A855F7]/20 text-[#E8D0FF]',
+    iconClass: 'text-[#C084FC]',
+  },
+};
+
+function isYouTubeUrl(rawUrl) {
+  return /(youtube\.com|youtu\.be)/i.test(rawUrl || '');
+}
+
+const EMPTY_FORM = {
+  title: '',
+  url: '',
+  type: 'docs',
+  lang: 'ES',
+  error: '',
+};
 
 export function RoadmapView({
   selectedBlockId,
   onSelectBlock,
   completedItems,
   notes,
+  customResources = {},
   onToggleItem,
   onUpdateNote,
+  onAddCustomResource,
+  onDeleteCustomResource,
   focusTarget,
   onClearFocusTarget,
 }) {
@@ -33,7 +83,10 @@ export function RoadmapView({
     'mod-1.1': true,
     'mod-1.2': true,
   }));
+  const [openResources, setOpenResources] = useState({});
   const [openNotes, setOpenNotes] = useState({});
+  const [addingResourceFor, setAddingResourceFor] = useState(null);
+  const [resourceForm, setResourceForm] = useState(EMPTY_FORM);
   const [onlyPending, setOnlyPending] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [justCheckedId, setJustCheckedId] = useState(null);
@@ -96,6 +149,74 @@ export function RoadmapView({
     }));
   };
 
+  const toggleResourcesDrawer = (moduleId) => {
+    setOpenResources((prev) => {
+      const nextOpen = !prev[moduleId];
+      if (!nextOpen && addingResourceFor === moduleId) {
+        setAddingResourceFor(null);
+        setResourceForm(EMPTY_FORM);
+      }
+      return {
+        ...prev,
+        [moduleId]: nextOpen,
+      };
+    });
+  };
+
+  const openAddResourceForm = (moduleId) => {
+    setOpenResources((prev) => ({ ...prev, [moduleId]: true }));
+    setAddingResourceFor(moduleId);
+    setResourceForm(EMPTY_FORM);
+  };
+
+  const cancelAddResourceForm = () => {
+    setAddingResourceFor(null);
+    setResourceForm(EMPTY_FORM);
+  };
+
+  const handleResourceUrlChange = (value) => {
+    setResourceForm((prev) => ({
+      ...prev,
+      url: value,
+      error: '',
+      type: isYouTubeUrl(value) ? 'video' : prev.type,
+    }));
+  };
+
+  const handleSubmitCustomResource = (e, moduleId) => {
+    e.preventDefault();
+    const cleanTitle = resourceForm.title.trim();
+    const cleanUrl = normalizeResourceUrl(resourceForm.url);
+
+    if (!cleanTitle) {
+      setResourceForm((prev) => ({ ...prev, error: 'Escribe un título para el recurso.' }));
+      return;
+    }
+    if (!cleanUrl) {
+      setResourceForm((prev) => ({
+        ...prev,
+        error: 'Ingresa una URL válida (ej: https://youtu.be/... o ejemplo.com).',
+      }));
+      return;
+    }
+
+    if (typeof onAddCustomResource === 'function') {
+      const res = onAddCustomResource(moduleId, {
+        title: cleanTitle,
+        url: cleanUrl,
+        type: resourceForm.type,
+        lang: resourceForm.lang,
+      });
+      if (res && res.ok === false) {
+        setResourceForm((prev) => ({ ...prev, error: res.error || 'No se pudo guardar el link.' }));
+        return;
+      }
+    }
+
+    setAddingResourceFor(null);
+    setResourceForm(EMPTY_FORM);
+  };
+
   const visibleBlocks =
     isSearching || selectedBlockId === 'all'
       ? CURRICULUM_BLOCKS
@@ -110,7 +231,14 @@ export function RoadmapView({
     ) {
       return true;
     }
-    return mod.items.some((it) => it.text.toLowerCase().includes(normalizedQuery));
+    if (mod.items.some((it) => it.text.toLowerCase().includes(normalizedQuery))) {
+      return true;
+    }
+    const allRes = [
+      ...(Array.isArray(mod.resources) ? mod.resources : []),
+      ...(Array.isArray(customResources[mod.id]) ? customResources[mod.id] : []),
+    ];
+    return allRes.some((r) => r.title.toLowerCase().includes(normalizedQuery));
   };
 
   const totalMatchingModules = isSearching
@@ -189,6 +317,8 @@ export function RoadmapView({
       <div className="relative">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#00F0FF]/70" />
         <input
+          id="roadmap-search"
+          name="roadmap-search"
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -315,6 +445,13 @@ export function RoadmapView({
                 {matchingModules.map((mod) => {
                   const modStats = getModuleStats(mod, completedItems);
                   const isExpanded = isSearching ? true : Boolean(expandedModules[mod.id]);
+                  const preloadedResources = Array.isArray(mod.resources) ? mod.resources : [];
+                  const moduleCustomResources = Array.isArray(customResources[mod.id])
+                    ? customResources[mod.id]
+                    : [];
+                  const allModuleResources = [...preloadedResources, ...moduleCustomResources];
+                  const isResourcesOpen = Boolean(openResources[mod.id]);
+                  const isAddingHere = addingResourceFor === mod.id;
                   const isNotesOpen = Boolean(openNotes[mod.id]);
                   const noteValue = notes[mod.id] || '';
                   const hasNote = noteValue.trim().length > 0;
@@ -535,6 +672,205 @@ export function RoadmapView({
                               </button>
                             </div>
                           )}
+
+                          {/* Material de Estudio / Recursos (colapsable) */}
+                          <div className="border-t border-white/10 pt-3">
+                            <button
+                              type="button"
+                              onClick={() => toggleResourcesDrawer(mod.id)}
+                              className="flex w-full min-h-[44px] items-center justify-between gap-2 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-300 transition hover:text-[#00F0FF]"
+                              aria-expanded={isResourcesOpen}
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                <BookOpen className="h-4 w-4 shrink-0 text-[#00F0FF]" />
+                                <span className="truncate">MATERIAL DE ESTUDIO // INTEL</span>
+                                <span className="hud-chamfer-xs shrink-0 border border-[#00F0FF]/35 bg-[#00F0FF]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#9BF8FF]">
+                                  {allModuleResources.length}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-[10px] text-slate-500">
+                                {isResourcesOpen ? 'OCULTAR' : 'VER'}
+                              </span>
+                            </button>
+
+                            {isResourcesOpen && (
+                              <div className="mt-2.5 space-y-2.5">
+                                {allModuleResources.length === 0 ? (
+                                  <div className="hud-chamfer-xs border border-white/10 bg-[#070B12]/70 px-3 py-3 font-mono text-xs text-slate-500">
+                                    Aún no hay recursos en este módulo.
+                                  </div>
+                                ) : (
+                                  <div className="space-y-2">
+                                    {allModuleResources.map((res) => {
+                                      const meta =
+                                        RESOURCE_TYPE_META[res.type] || RESOURCE_TYPE_META.docs;
+                                      const TypeIcon = meta.Icon;
+
+                                      return (
+                                        <div
+                                          key={res.id}
+                                          className="hud-chamfer-xs group flex items-stretch gap-1.5 border border-[#00F0FF]/20 bg-[#070B12]/75 transition-all hover:border-[#00F0FF]/55 hover:bg-[#0D1626]"
+                                        >
+                                          <a
+                                            href={res.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 px-3 py-2.5"
+                                          >
+                                            <TypeIcon
+                                              className={`h-4 w-4 shrink-0 ${meta.iconClass}`}
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                              <div className="text-xs sm:text-sm font-medium leading-snug text-slate-100 group-hover:text-white break-words">
+                                                {res.title}
+                                              </div>
+                                              <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                                                <span
+                                                  className={`rounded-[2px] border px-1.5 py-[1px] font-semibold uppercase tracking-[0.06em] ${meta.badgeClass}`}
+                                                >
+                                                  [{meta.label} · {res.lang}]
+                                                </span>
+                                                {res.isCustom && (
+                                                  <span className="rounded-[2px] border border-[#FF9F43]/40 bg-[#FF9F43]/10 px-1.5 py-[1px] font-semibold uppercase tracking-[0.06em] text-[#FFC991]">
+                                                    PROPIO
+                                                  </span>
+                                                )}
+                                              </div>
+                                            </div>
+                                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-colors group-hover:text-[#00F0FF]" />
+                                          </a>
+
+                                          {res.isCustom && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                if (typeof onDeleteCustomResource === 'function') {
+                                                  onDeleteCustomResource(mod.id, res.id);
+                                                }
+                                              }}
+                                              aria-label={`Eliminar recurso ${res.title}`}
+                                              title="Eliminar recurso personalizado"
+                                              className="flex w-10 shrink-0 items-center justify-center border-l border-white/10 text-slate-500 transition hover:bg-[#FF6B6B]/15 hover:text-[#FF6B6B]"
+                                            >
+                                              <Trash2 className="h-3.5 w-3.5" />
+                                            </button>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {/* Botón / formulario para agregar link propio */}
+                                {!isAddingHere ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openAddResourceForm(mod.id)}
+                                    className="hud-chamfer-xs inline-flex min-h-[40px] items-center gap-1.5 border border-dashed border-[#00F0FF]/40 bg-[#00F0FF]/5 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#9BF8FF] transition hover:border-[#00F0FF]/70 hover:bg-[#00F0FF]/15"
+                                  >
+                                    <Plus className="h-3.5 w-3.5" />
+                                    <span>Agregar link</span>
+                                  </button>
+                                ) : (
+                                  <form
+                                    onSubmit={(e) => handleSubmitCustomResource(e, mod.id)}
+                                    className="hud-chamfer-sm border border-[#A855F7]/40 bg-[#0A111C]/95 p-3.5 space-y-3"
+                                  >
+                                    <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C084FC]">
+                                      <span>NUEVO RECURSO PERSONALIZADO</span>
+                                      <button
+                                        type="button"
+                                        onClick={cancelAddResourceForm}
+                                        className="text-slate-400 hover:text-white"
+                                        aria-label="Cancelar"
+                                      >
+                                        <X className="h-4 w-4" />
+                                      </button>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                      <input
+                                        type="text"
+                                        value={resourceForm.title}
+                                        onChange={(e) =>
+                                          setResourceForm((prev) => ({
+                                            ...prev,
+                                            title: e.target.value,
+                                            error: '',
+                                          }))
+                                        }
+                                        placeholder="Título (ej: Video de Pandas)"
+                                        className="hud-chamfer-xs min-h-[42px] border border-[#00F0FF]/25 bg-[#070B12] px-3 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none"
+                                      />
+                                      <input
+                                        type="text"
+                                        value={resourceForm.url}
+                                        onChange={(e) => handleResourceUrlChange(e.target.value)}
+                                        placeholder="URL (https://...)"
+                                        className="hud-chamfer-xs min-h-[42px] border border-[#00F0FF]/25 bg-[#070B12] px-3 font-mono text-xs text-white placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none"
+                                      />
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <select
+                                        value={resourceForm.type}
+                                        onChange={(e) =>
+                                          setResourceForm((prev) => ({
+                                            ...prev,
+                                            type: e.target.value,
+                                          }))
+                                        }
+                                        aria-label="Tipo de recurso"
+                                        className="hud-chamfer-xs min-h-[40px] border border-white/15 bg-[#070B12] px-2.5 font-mono text-[11px] text-slate-100 focus:border-[#00F0FF]/60 focus:outline-none"
+                                      >
+                                        <option value="docs">DOCS</option>
+                                        <option value="interactive">INTERACTIVE</option>
+                                        <option value="course">COURSE</option>
+                                        <option value="video">VIDEO</option>
+                                      </select>
+
+                                      <select
+                                        value={resourceForm.lang}
+                                        onChange={(e) =>
+                                          setResourceForm((prev) => ({
+                                            ...prev,
+                                            lang: e.target.value,
+                                          }))
+                                        }
+                                        aria-label="Idioma del recurso"
+                                        className="hud-chamfer-xs min-h-[40px] border border-white/15 bg-[#070B12] px-2.5 font-mono text-[11px] text-slate-100 focus:border-[#00F0FF]/60 focus:outline-none"
+                                      >
+                                        <option value="ES">ES</option>
+                                        <option value="EN">EN</option>
+                                      </select>
+
+                                      <div className="ml-auto flex items-center gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={cancelAddResourceForm}
+                                          className="hud-chamfer-xs min-h-[40px] border border-white/15 px-3 font-mono text-[11px] text-slate-300 transition hover:text-white"
+                                        >
+                                          Cancelar
+                                        </button>
+                                        <button
+                                          type="submit"
+                                          className="hud-chamfer-xs min-h-[40px] bg-gradient-to-r from-[#A855F7] to-[#7C3AED] px-3.5 font-mono text-[11px] font-bold uppercase text-white shadow-glow-violet transition hover:brightness-110"
+                                        >
+                                          Guardar
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    {resourceForm.error && (
+                                      <p className="font-mono text-[11px] text-[#FF8787]">
+                                        {resourceForm.error}
+                                      </p>
+                                    )}
+                                  </form>
+                                )}
+                              </div>
+                            )}
+                          </div>
 
                           {/* Notas Personales por Módulo (colapsable) */}
                           <div className="border-t border-white/10 pt-3">

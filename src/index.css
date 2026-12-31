@@ -143,6 +143,133 @@
   animation: hudFadeUp 260ms ease-out both;
 }
 
+/* ============================================================================
+   ALIVE GEOMETRY — Logo SVG animado, Splash Screen & ondas de facetas
+   ============================================================================ */
+@keyframes hudStrokeDraw {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0.2;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes hudLogoPulse {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.35));
+  }
+  45% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 26px rgba(0, 240, 255, 0.85))
+      drop-shadow(0 0 42px rgba(168, 85, 247, 0.65));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.45));
+  }
+}
+
+@keyframes hudFacetWave {
+  0%,
+  100% {
+    fill: rgba(0, 240, 255, 0.08);
+    stroke: rgba(0, 240, 255, 0.48);
+  }
+  33% {
+    fill: rgba(0, 240, 255, 0.42);
+    stroke: rgba(0, 240, 255, 0.95);
+  }
+  66% {
+    fill: rgba(168, 85, 247, 0.38);
+    stroke: rgba(192, 132, 252, 0.92);
+  }
+}
+
+@keyframes hudCoreBreath {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.82;
+    filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.65));
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+    filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.95));
+  }
+}
+
+@keyframes hudSplashScan {
+  0% {
+    transform: scaleX(0);
+  }
+  68% {
+    transform: scaleX(0.84);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hudAppReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hud-logo-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: hudStrokeDraw 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hud-logo-splash-pulse {
+  transform-origin: center;
+  animation: hudLogoPulse 700ms cubic-bezier(0.22, 1, 0.36, 1) 1.05s both;
+}
+
+.hud-logo-facet-live {
+  animation: hudFacetWave 4.8s ease-in-out infinite;
+}
+
+.hud-logo-core-live {
+  transform-origin: 60px 60px;
+  animation: hudCoreBreath 2.8s ease-in-out infinite;
+}
+
+.hud-splash-bar {
+  transform-origin: left center;
+  animation: hudSplashScan 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-hud-reveal {
+  animation: hudAppReveal 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hud-pop,
+  .animate-hud-pulse,
+  .animate-hud-flash,
+  .animate-hud-fade-up,
+  .animate-hud-reveal,
+  .hud-logo-facet-live,
+  .hud-logo-core-live {
+    animation: none !important;
+  }
+}
+
 /* Safe area para celulares con notch/home indicator */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
