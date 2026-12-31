@@ -296,3 +296,26 @@ test('normalizeResourceUrl and sanitizeCustomResources block unsafe/invalid URLs
   assert.equal(sanitized['mod-1.1'][0].id, 'ok');
   assert.equal(sanitized['mod-1.2'], undefined);
 });
+
+test('all 8 modules include exact Simple Icons tech slugs', () => {
+  const expected = {
+    'mod-1.1': ['gnubash'],
+    'mod-1.2': ['git', 'github'],
+    'mod-1.3': ['python'],
+    'mod-1.4': ['numpy', 'pandas', 'jupyter'],
+    'mod-2.1': ['postgresql'],
+    'mod-2.2': ['streamlit'],
+    'mod-3.1': ['scikitlearn'],
+    'mod-3.2': ['pytorch', 'huggingface'],
+  };
+
+  for (const [modId, slugs] of Object.entries(expected)) {
+    const mod = getModuleById(modId);
+    assert.ok(mod, `missing module ${modId}`);
+    assert.deepEqual(
+      (mod.techs || []).map((t) => t.slug),
+      slugs,
+      `tech slugs mismatch for ${modId}`,
+    );
+  }
+});

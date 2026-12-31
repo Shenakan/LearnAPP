@@ -10,6 +10,7 @@ export const CURRICULUM_BLOCKS = [
         id: 'mod-1.1',
         code: 'MOD_1.1',
         title: 'Terminal (CLI)',
+        techs: [{ slug: 'gnubash', label: 'GNU Bash' }],
         items: [
           { id: 'm1.1-1', text: 'Navegación: `pwd`, `ls`/`dir`, `cd`' },
           { id: 'm1.1-2', text: 'Gestión de archivos: `mkdir`, `cp`, `mv`, `rm`' },
@@ -47,6 +48,10 @@ export const CURRICULUM_BLOCKS = [
         id: 'mod-1.2',
         code: 'MOD_1.2',
         title: 'Git y GitHub',
+        techs: [
+          { slug: 'git', label: 'Git' },
+          { slug: 'github', label: 'GitHub' },
+        ],
         items: [
           { id: 'm1.2-1', text: 'Flujo local: `git init`, `status`, `add`, `commit`, `log`' },
           { id: 'm1.2-2', text: 'Trabajo remoto: `remote`, `push`, `pull`, `clone`' },
@@ -92,6 +97,7 @@ export const CURRICULUM_BLOCKS = [
         id: 'mod-1.3',
         code: 'MOD_1.3',
         title: 'Python Core (Fundamentos)',
+        techs: [{ slug: 'python', label: 'Python' }],
         items: [
           {
             id: 'm1.3-1',
@@ -150,6 +156,11 @@ export const CURRICULUM_BLOCKS = [
         id: 'mod-1.4',
         code: 'MOD_1.4',
         title: 'Stack de Datos en Python (NumPy, Pandas y Gráficos)',
+        techs: [
+          { slug: 'numpy', label: 'NumPy' },
+          { slug: 'pandas', label: 'Pandas' },
+          { slug: 'jupyter', label: 'Jupyter' },
+        ],
         items: [
           {
             id: 'm1.4-1',
@@ -224,6 +235,7 @@ export const CURRICULUM_BLOCKS = [
         id: 'mod-2.1',
         code: 'MOD_2.1',
         title: 'SQL (Bases de Datos Relacionales)',
+        techs: [{ slug: 'postgresql', label: 'PostgreSQL / SQL' }],
         items: [
           {
             id: 'm2.1-1',
@@ -274,6 +286,7 @@ export const CURRICULUM_BLOCKS = [
         id: 'mod-2.2',
         code: 'MOD_2.2',
         title: 'Proyectos de Porfolio + Despliegue',
+        techs: [{ slug: 'streamlit', label: 'Streamlit' }],
         items: [
           {
             id: 'm2.2-1',
@@ -329,6 +342,7 @@ export const CURRICULUM_BLOCKS = [
         id: 'mod-3.1',
         code: 'MOD_3.1',
         title: 'Machine Learning Clásico (Scikit-learn)',
+        techs: [{ slug: 'scikitlearn', label: 'Scikit-learn' }],
         items: [
           {
             id: 'm3.1-1',
@@ -383,6 +397,10 @@ export const CURRICULUM_BLOCKS = [
         id: 'mod-3.2',
         code: 'MOD_3.2',
         title: 'Deep Learning e IA Aplicada',
+        techs: [
+          { slug: 'pytorch', label: 'PyTorch' },
+          { slug: 'huggingface', label: 'Hugging Face' },
+        ],
         items: [
           {
             id: 'm3.2-1',

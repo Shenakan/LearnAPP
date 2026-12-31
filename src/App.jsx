@@ -241,14 +241,14 @@ export default function App() {
       {toast && (
         <div className="fixed bottom-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:translate-x-0 animate-hud-fade-up">
           <div
-            className={`hud-chamfer-sm flex items-center gap-2.5 border px-4 py-3 font-mono text-xs shadow-xl backdrop-blur-xl ${
+            className={`hud-chamfer-sm flex items-center gap-2.5 border px-4 py-3 font-mono text-xs shadow-xl backdrop-blur-[8px] ${
               toast.variant === 'violet'
-                ? 'border-[#A855F7]/70 bg-[#140E26]/95 text-[#E8D0FF] shadow-glow-violet'
+                ? 'border-[#A855F7]/70 bg-[#140E26]/75 text-[#E8D0FF] shadow-glow-violet'
                 : toast.variant === 'coral'
-                  ? 'border-[#FF6B6B]/65 bg-[#230F16]/95 text-[#FFC2C2] shadow-glow-coral'
+                  ? 'border-[#FF6B6B]/65 bg-[#230F16]/75 text-[#FFC2C2] shadow-glow-coral'
                   : toast.variant === 'neutral'
-                    ? 'border-slate-500/45 bg-[#0F1726]/95 text-slate-200'
-                    : 'border-[#00F0FF]/60 bg-[#0A1824]/95 text-[#9BF8FF] shadow-glow-cyan'
+                    ? 'border-slate-500/45 bg-[#0F1726]/75 text-slate-200'
+                    : 'border-[#00F0FF]/60 bg-[#0A1824]/75 text-[#9BF8FF] shadow-glow-cyan'
             }`}
           >
             {toast.variant === 'violet' ? (

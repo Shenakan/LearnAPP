@@ -28,7 +28,7 @@ export function DesktopSidebar({
   onOpenSync,
 }) {
   return (
-    <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 md:left-0 z-30 border-r border-[#00F0FF]/15 bg-[#080D16]/85 backdrop-blur-xl">
+    <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 md:left-0 z-30 border-r border-[#00F0FF]/20 bg-[#0A111C]/75 backdrop-blur-[8px]">
       {/* Header identidad HUD */}
       <div className="border-b border-[#00F0FF]/15 px-5 py-5">
         <div className="flex items-center gap-3">
@@ -150,7 +150,7 @@ export function MobileTopBar({
   onSelectTab,
 }) {
   return (
-    <header className="md:hidden sticky top-0 z-30 pt-safe border-b border-[#00F0FF]/15 bg-[#070B12]/85 backdrop-blur-xl">
+    <header className="md:hidden sticky top-0 z-30 pt-safe border-b border-[#00F0FF]/20 bg-[#0A111C]/75 backdrop-blur-[8px]">
       <div className="flex h-14 items-center justify-between px-3.5 gap-2">
         <button
           type="button"
@@ -196,7 +196,7 @@ export function MobileBottomNav({ activeTab, onSelectTab }) {
   return (
     <nav
       aria-label="Navegación principal"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe border-t border-[#00F0FF]/20 bg-[#070B12]/95 backdrop-blur-xl"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe border-t border-[#00F0FF]/20 bg-[#0A111C]/75 backdrop-blur-[8px]"
     >
       <div className="grid grid-cols-4 px-1.5 py-1.5">
         {NAV_ITEMS.map(({ id, shortLabel, Icon }) => {

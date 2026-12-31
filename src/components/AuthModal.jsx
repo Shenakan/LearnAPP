@@ -74,7 +74,7 @@ export function AuthModal({ isOpen, onClose, onSignIn, onSignUp, onNotify }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#04070C]/80 backdrop-blur-md animate-hud-fade-up"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#04070C]/75 backdrop-blur-[8px] animate-hud-fade-up"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
