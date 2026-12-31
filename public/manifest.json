@@ -1,0 +1,20 @@
+{
+  "name": "NEURAL_OS — Ruta Ciencia de Datos & IA",
+  "short_name": "NEURAL_OS",
+  "description": "Seguimiento autodidacta Sci-Fi HUD para Ciencia de Datos e Inteligencia Artificial.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070B12",
+  "theme_color": "#070B12",
+  "orientation": "portrait-primary",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
