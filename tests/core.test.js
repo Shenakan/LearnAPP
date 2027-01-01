@@ -12,6 +12,15 @@ import {
 } from '../src/data/curriculum.js';
 
 import {
+  BREATH_MAX_OPEN,
+  BREATH_MIN_OPEN,
+  MAX_ACTIVE_WAVES,
+  computeBreathingOpen,
+  pushWaveCapped,
+  stepSpringDamper,
+} from '../src/lib/triangleWavePhysics.js';
+
+import {
   buildMinutesLast7Days,
   calculateStreakMetrics,
   createEmptyState,
@@ -318,4 +327,52 @@ test('all 8 modules include exact Simple Icons tech slugs', () => {
       `tech slugs mismatch for ${modId}`,
     );
   }
+});
+
+test('triangle wave breathing stays within 5%-12% with spatial offset', () => {
+  let minObserved = Infinity;
+  let maxObserved = -Infinity;
+  for (let t = 0; t <= 10; t += 0.1) {
+    for (const d of [0, 150, 400, 900]) {
+      const val = computeBreathingOpen(t, d);
+      assert.ok(val >= BREATH_MIN_OPEN - 1e-9 && val <= BREATH_MAX_OPEN + 1e-9);
+      if (val < minObserved) minObserved = val;
+      if (val > maxObserved) maxObserved = val;
+    }
+  }
+  assert.ok(minObserved <= 0.055 && maxObserved >= 0.115);
+  assert.notEqual(computeBreathingOpen(1.2, 0), computeBreathingOpen(1.2, 350));
+});
+
+test('spring-damper exhibits subtle rebound and settles within 1.8s', () => {
+  const target = 0.085;
+  let open = 0.48;
+  let vel = 0;
+  let wentBelowTarget = false;
+  const dt = 1 / 60;
+
+  for (let step = 0; step < 108; step += 1) {
+    const next = stepSpringDamper(open, vel, target, dt);
+    open = next.open;
+    vel = next.vel;
+    if (open < target - 0.005) wentBelowTarget = true;
+  }
+
+  assert.equal(wentBelowTarget, true, 'expected slight underdamped mechanical rebound');
+  assert.ok(
+    Math.abs(open - target) <= 0.015,
+    `expected spring to settle within ±0.015 of ${target}, got ${open}`,
+  );
+});
+
+test('pushWaveCapped strictly limits simultaneous active waves to 4', () => {
+  const waves = [];
+  for (let i = 1; i <= 7; i += 1) {
+    pushWaveCapped(waves, { id: i });
+  }
+  assert.equal(waves.length, MAX_ACTIVE_WAVES);
+  assert.deepEqual(
+    waves.map((w) => w.id),
+    [4, 5, 6, 7],
+  );
 });

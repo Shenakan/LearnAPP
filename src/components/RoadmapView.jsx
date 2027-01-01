@@ -290,7 +290,7 @@ export function RoadmapView({
             className={`hud-chamfer-xs inline-flex min-h-[40px] items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition ${
               onlyPending
                 ? 'border-[#00F0FF]/60 bg-[#00F0FF]/15 text-[#9BF8FF]'
-                : 'border-white/15 bg-[#0F1726]/75 text-slate-300 hover:border-[#00F0FF]/35'
+                : 'border-white/15 bg-[#0F1726]/70 text-slate-300 hover:border-[#00F0FF]/35'
             }`}
           >
             <Filter className="h-3.5 w-3.5" />
@@ -300,14 +300,14 @@ export function RoadmapView({
           <button
             type="button"
             onClick={expandAllVisible}
-            className="hud-chamfer-xs min-h-[40px] border border-white/10 bg-[#0F1726]/75 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 transition hover:border-[#00F0FF]/35 hover:text-white"
+            className="hud-chamfer-xs min-h-[40px] border border-white/10 bg-[#0F1726]/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 transition hover:border-[#00F0FF]/35 hover:text-white"
           >
             Expandir
           </button>
           <button
             type="button"
             onClick={collapseAllVisible}
-            className="hud-chamfer-xs min-h-[40px] border border-white/10 bg-[#0F1726]/75 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 transition hover:border-[#00F0FF]/35 hover:text-white"
+            className="hud-chamfer-xs min-h-[40px] border border-white/10 bg-[#0F1726]/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 transition hover:border-[#00F0FF]/35 hover:text-white"
           >
             Contraer
           </button>
@@ -325,7 +325,7 @@ export function RoadmapView({
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Buscar tema o comando..."
           aria-label="Buscar en el mapa de ruta"
-          className="hud-chamfer-sm min-h-[44px] w-full border border-[#00F0FF]/25 bg-[#0F1726]/75 backdrop-blur-[8px] pl-10 pr-10 font-mono text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none focus:ring-1 focus:ring-[#00F0FF]/40"
+          className="hud-chamfer-sm min-h-[44px] w-full border border-[#00F0FF]/25 bg-[#0F1726]/70 backdrop-blur-[8px] pl-10 pr-10 font-mono text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none focus:ring-1 focus:ring-[#00F0FF]/40"
         />
         {isSearching && (
           <button
@@ -352,7 +352,7 @@ export function RoadmapView({
               className={`hud-chamfer-sm shrink-0 min-h-[44px] border px-4 py-2 font-mono text-xs transition-all flex items-center gap-2 backdrop-blur-[8px] ${
                 isActive
                   ? 'border-[#A855F7]/75 bg-gradient-to-r from-[#A855F7]/30 to-[#00F0FF]/15 text-white shadow-glow-violet'
-                  : 'border-[#00F0FF]/20 bg-[#0F1726]/75 text-slate-300 hover:border-[#00F0FF]/45 hover:text-white'
+                  : 'border-[#00F0FF]/20 bg-[#0F1726]/70 text-slate-300 hover:border-[#00F0FF]/45 hover:text-white'
               }`}
             >
               <span className="font-bold">{block.code}</span>
@@ -375,7 +375,7 @@ export function RoadmapView({
           className={`hud-chamfer-sm shrink-0 min-h-[44px] border px-4 py-2 font-mono text-xs transition-all backdrop-blur-[8px] ${
             selectedBlockId === 'all'
               ? 'border-[#00F0FF]/70 bg-[#00F0FF]/20 text-white shadow-glow-cyan'
-              : 'border-white/15 bg-[#0F1726]/75 text-slate-300 hover:border-[#00F0FF]/40 hover:text-white'
+              : 'border-white/15 bg-[#0F1726]/70 text-slate-300 hover:border-[#00F0FF]/40 hover:text-white'
           }`}
         >
           TODOS
@@ -410,7 +410,7 @@ export function RoadmapView({
           return (
             <section key={block.id} className="space-y-4">
               {/* Cabecera del Bloque */}
-              <div className="hud-chamfer-sm border border-[#00F0FF]/20 bg-[#0F1726]/75 backdrop-blur-[8px] p-4 sm:p-5">
+              <div className="hud-chamfer-sm border border-[#00F0FF]/20 bg-[#0F1726]/70 backdrop-blur-[8px] p-4 sm:p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em]">
@@ -578,7 +578,7 @@ export function RoadmapView({
 
                       {/* Contenido desplegable */}
                       {isExpanded && (
-                        <div className="border-t border-white/10 px-3.5 py-4 sm:px-5 space-y-4 bg-[#0A111C]/60">
+                        <div className="border-t border-white/10 px-3.5 py-4 sm:px-5 space-y-4 bg-[#0A111C]/55">
                           {/* Subtemas */}
                           <div className="space-y-2">
                             {visibleItems.map((item) => {
@@ -597,7 +597,7 @@ export function RoadmapView({
                                   } ${
                                     checked
                                       ? 'border-[#00F0FF]/45 bg-[#00F0FF]/[0.08] shadow-[0_0_16px_rgba(0,240,255,0.08)]'
-                                      : 'border-white/10 bg-[#0F1726]/75 hover:border-[#00F0FF]/35 hover:bg-[#131D30]/85'
+                                      : 'border-white/10 bg-[#0F1726]/70 hover:border-[#00F0FF]/35 hover:bg-[#131D30]/85'
                                   }`}
                                 >
                                   <span
@@ -788,7 +788,7 @@ export function RoadmapView({
                                 ) : (
                                   <form
                                     onSubmit={(e) => handleSubmitCustomResource(e, mod.id)}
-                                    className="hud-chamfer-sm border border-[#A855F7]/40 bg-[#0A111C]/75 backdrop-blur-[8px] p-3.5 space-y-3"
+                                    className="hud-chamfer-sm border border-[#A855F7]/40 bg-[#0A111C]/70 backdrop-blur-[8px] p-3.5 space-y-3"
                                   >
                                     <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C084FC]">
                                       <span>NUEVO RECURSO PERSONALIZADO</span>

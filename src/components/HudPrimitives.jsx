@@ -63,7 +63,7 @@ export function HudCard({
       } ${className}`}
     >
       <div
-        className={`relative h-full w-full ${chamferClass} bg-[#0F1726]/75 backdrop-blur-[8px] ${innerClassName}`}
+        className={`relative h-full w-full ${chamferClass} bg-[#0F1726]/70 backdrop-blur-[8px] ${innerClassName}`}
       >
         {/* Detalles técnicos en esquinas */}
         <span

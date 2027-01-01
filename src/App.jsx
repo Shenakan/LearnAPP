@@ -243,12 +243,12 @@ export default function App() {
           <div
             className={`hud-chamfer-sm flex items-center gap-2.5 border px-4 py-3 font-mono text-xs shadow-xl backdrop-blur-[8px] ${
               toast.variant === 'violet'
-                ? 'border-[#A855F7]/70 bg-[#140E26]/75 text-[#E8D0FF] shadow-glow-violet'
+                ? 'border-[#A855F7]/70 bg-[#140E26]/70 text-[#E8D0FF] shadow-glow-violet'
                 : toast.variant === 'coral'
-                  ? 'border-[#FF6B6B]/65 bg-[#230F16]/75 text-[#FFC2C2] shadow-glow-coral'
+                  ? 'border-[#FF6B6B]/65 bg-[#230F16]/70 text-[#FFC2C2] shadow-glow-coral'
                   : toast.variant === 'neutral'
-                    ? 'border-slate-500/45 bg-[#0F1726]/75 text-slate-200'
-                    : 'border-[#00F0FF]/60 bg-[#0A1824]/75 text-[#9BF8FF] shadow-glow-cyan'
+                    ? 'border-slate-500/45 bg-[#0F1726]/70 text-slate-200'
+                    : 'border-[#00F0FF]/60 bg-[#0A1824]/70 text-[#9BF8FF] shadow-glow-cyan'
             }`}
           >
             {toast.variant === 'violet' ? (
