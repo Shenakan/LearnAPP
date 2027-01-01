@@ -253,6 +253,7 @@ export default function App() {
           onStartSound={sound.playSplashIntro}
           audioUnlocked={sound.audioUnlocked}
           hudSoundEnabled={sound.hudSoundEnabled}
+          isAnyAudioEnabled={sound.isAnyAudioEnabled}
         />
       )}
 
