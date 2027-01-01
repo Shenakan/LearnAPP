@@ -14,6 +14,9 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Volume2,
+  VolumeX,
+  Waves,
 } from 'lucide-react';
 import { formatRelativeTime, validateImportedBackup } from '../lib/storage.js';
 import { HudCard, SyncBadge } from './HudPrimitives.jsx';
@@ -29,6 +32,12 @@ export function SettingsView({
   prefersReducedMotion = false,
   onToggleEffects,
   onReplaySplash,
+  hudSoundEnabled = true,
+  ambientEnabled = true,
+  audioUnlocked = false,
+  onToggleHudSound,
+  onToggleAmbient,
+  onTestIntroSound,
   onOpenAuth,
   onSignOut,
   onSyncNow,
@@ -272,6 +281,74 @@ export function SettingsView({
                 className="hidden"
               />
             </div>
+          </HudCard>
+
+          {/* Audio Procedural (Web Audio API) */}
+          <HudCard
+            variant={hudSoundEnabled || ambientEnabled ? 'violet' : 'neutral'}
+            label="AUDIO_ENGINE // SONIDO PROCEDURAL"
+            statusTag={audioUnlocked ? 'AUDIO: READY' : 'TOQUE P/ ACTIVAR'}
+            innerClassName="p-5 space-y-3.5"
+          >
+            <div>
+              <div className="flex items-center gap-2 text-white font-semibold text-sm">
+                <Volume2 className="h-4 w-4 text-[#C084FC]" />
+                <span>Síntesis Sci-Fi HUD &amp; Respiración</span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Audio generado en tiempo real con Web Audio API (sin archivos externos). El pad
+                ambiental inhala y exhala sincronizado con la malla triangular.
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={onToggleHudSound}
+                className={`hud-chamfer-sm flex w-full min-h-[46px] items-center justify-between gap-2 border px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.08em] transition active:scale-[0.98] ${
+                  hudSoundEnabled
+                    ? 'border-[#00F0FF]/55 bg-[#00F0FF]/15 text-[#9BF8FF] shadow-[0_0_12px_rgba(0,240,255,0.16)]'
+                    : 'border-white/15 bg-[#070B12]/75 text-slate-400 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  {hudSoundEnabled ? (
+                    <Volume2 className="h-4 w-4 shrink-0 text-[#00F0FF]" />
+                  ) : (
+                    <VolumeX className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="text-left">SONIDO HUD (CLICKS / INTRO)</span>
+                </span>
+                <span className="shrink-0">{hudSoundEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleAmbient}
+                className={`hud-chamfer-sm flex w-full min-h-[46px] items-center justify-between gap-2 border px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.08em] transition active:scale-[0.98] ${
+                  ambientEnabled
+                    ? 'border-[#A855F7]/65 bg-[#A855F7]/20 text-[#E8D0FF] shadow-glow-violet'
+                    : 'border-white/15 bg-[#070B12]/75 text-slate-400 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Waves className={`h-4 w-4 shrink-0 ${ambientEnabled ? 'text-[#C084FC]' : ''}`} />
+                  <span className="text-left">AMBIENTE RESPIRACIÓN</span>
+                </span>
+                <span className="shrink-0">{ambientEnabled ? 'ON' : 'OFF'}</span>
+              </button>
+            </div>
+
+            {typeof onTestIntroSound === 'function' && (
+              <button
+                type="button"
+                onClick={() => onTestIntroSound(true)}
+                className="hud-chamfer-xs inline-flex min-h-[42px] items-center gap-1.5 border border-[#00F0FF]/35 bg-[#00F0FF]/10 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-[#9BF8FF] transition hover:bg-[#00F0FF]/20 active:scale-95"
+              >
+                <Play className="h-3.5 w-3.5" />
+                <span>Probar sonido de intro</span>
+              </button>
+            )}
           </HudCard>
 
           {/* Efectos Visuales (Alive Geometry) */}

@@ -116,8 +116,13 @@ function buildMeshBuffers(width, height) {
   };
 }
 
-export function TriangleWaveBackground({ enabled = true }) {
+export function TriangleWaveBackground({ enabled = true, onBackgroundPulse }) {
   const canvasRef = useRef(null);
+  const pulseCallbackRef = useRef(onBackgroundPulse);
+
+  useEffect(() => {
+    pulseCallbackRef.current = onBackgroundPulse;
+  }, [onBackgroundPulse]);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -190,9 +195,17 @@ export function TriangleWaveBackground({ enabled = true }) {
       spawnWave(e.clientX, e.clientY, 'move');
     };
 
+    const isInteractiveTarget = (target) => {
+      if (!target || typeof target.closest !== 'function') return false;
+      return Boolean(target.closest('button, a, input, textarea, select, [role="button"]'));
+    };
+
     const handleMouseDown = (e) => {
       if (performance.now() - lastTouchAt < 450) return;
       spawnWave(e.clientX, e.clientY, 'pulse');
+      if (!isInteractiveTarget(e.target) && typeof pulseCallbackRef.current === 'function') {
+        pulseCallbackRef.current();
+      }
     };
 
     const handleTouchMove = (e) => {
@@ -214,6 +227,9 @@ export function TriangleWaveBackground({ enabled = true }) {
       if (!touch) return;
       lastTouchAt = performance.now();
       spawnWave(touch.clientX, touch.clientY, 'pulse');
+      if (!isInteractiveTarget(e.target) && typeof pulseCallbackRef.current === 'function') {
+        pulseCallbackRef.current();
+      }
     };
 
     const handleResize = () => {
@@ -253,6 +269,9 @@ export function TriangleWaveBackground({ enabled = true }) {
 
       ctx.clearRect(0, 0, width, height);
 
+      // Reloj compartido con useSoundEngine para sincronizar la respiración visual y sonora
+      const sharedClock = now / 1000;
+
       for (let i = 0; i < count; i += 1) {
         const tcx = cx[i];
         const tcy = cy[i];
@@ -260,7 +279,7 @@ export function TriangleWaveBackground({ enabled = true }) {
         const sgn = sign[i];
 
         // 1. Respiración armónica en reposo (5% a 12%, ~4.2s)
-        const baseOpen = computeBreathingOpen(elapsed, dCenter);
+        const baseOpen = computeBreathingOpen(sharedClock, dCenter);
 
         // 2. Superposición de ondas radiales activas (r = v * t)
         let waveOpenBoost = 0;

@@ -16,6 +16,7 @@ import {
   BREATH_MIN_OPEN,
   MAX_ACTIVE_WAVES,
   computeBreathingOpen,
+  getSyncedBreathFactor,
   pushWaveCapped,
   stepSpringDamper,
 } from '../src/lib/triangleWavePhysics.js';
@@ -375,4 +376,18 @@ test('pushWaveCapped strictly limits simultaneous active waves to 4', () => {
     waves.map((w) => w.id),
     [4, 5, 6, 7],
   );
+});
+
+test('getSyncedBreathFactor stays within [0, 1] and matches breathing frequency', () => {
+  let minVal = Infinity;
+  let maxVal = -Infinity;
+  for (let t = 0; t <= 10; t += 0.05) {
+    const f = getSyncedBreathFactor(t);
+    assert.ok(f >= -1e-9 && f <= 1 + 1e-9);
+    if (f < minVal) minVal = f;
+    if (f > maxVal) maxVal = f;
+  }
+  assert.ok(minVal <= 0.01 && maxVal >= 0.99);
+  const period = (Math.PI * 2) / 1.5;
+  assert.ok(Math.abs(getSyncedBreathFactor(0) - getSyncedBreathFactor(period)) < 1e-6);
 });

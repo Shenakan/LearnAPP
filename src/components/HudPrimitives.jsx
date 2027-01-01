@@ -306,7 +306,7 @@ export function CodeText({ text = '', className = '' }) {
           return (
             <code
               key={idx}
-              className="mx-0.5 inline-block rounded-[3px] border border-[#00F0FF]/25 bg-[#00F0FF]/10 px-1.5 py-[1px] font-mono text-[0.84em] text-[#7CF7FF]"
+              className="mx-0.5 inline break-words rounded-[3px] border border-[#00F0FF]/25 bg-[#00F0FF]/10 px-1.5 py-[1px] font-mono text-[0.84em] text-[#7CF7FF]"
             >
               {part.slice(1, -1)}
             </code>

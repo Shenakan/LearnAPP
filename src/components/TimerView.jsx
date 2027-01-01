@@ -185,7 +185,7 @@ export function TimerView({
               value={timer.selectedModuleId}
               onChange={(e) => timer.setSelectedModuleId(e.target.value)}
               aria-label="Seleccionar módulo de estudio"
-              className="hud-chamfer-sm min-h-[44px] flex-1 border border-[#00F0FF]/25 bg-[#070B12]/90 px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#00F0FF]/70 focus:outline-none"
+              className="hud-chamfer-sm min-h-[44px] flex-1 border border-[#00F0FF]/25 bg-[#070B12]/90 px-3 py-2 font-mono text-base sm:text-xs text-slate-100 focus:border-[#00F0FF]/70 focus:outline-none"
             >
               <option value="general">GENERAL // Estudio libre</option>
               {allModules.map((m) => (
@@ -291,7 +291,7 @@ export function TimerView({
                   max={600}
                   value={customMinutes}
                   onChange={(e) => setCustomMinutes(e.target.value)}
-                  className="hud-chamfer-xs h-[42px] w-[72px] border border-white/15 bg-[#070B12] px-2 text-center font-mono text-xs text-white focus:border-[#00F0FF]/60 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="hud-chamfer-xs h-[42px] w-[72px] border border-white/15 bg-[#070B12] px-2 text-center font-mono text-base sm:text-xs text-white focus:border-[#00F0FF]/60 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   aria-label="Minutos personalizados"
                 />
                 <button

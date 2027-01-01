@@ -154,7 +154,7 @@ export function AuthModal({ isOpen, onClose, onSignIn, onSignUp, onNotify }) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="tu@email.com"
-                  className="hud-chamfer-xs min-h-[46px] w-full border border-[#00F0FF]/25 bg-[#070B12]/90 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none focus:ring-1 focus:ring-[#00F0FF]/40"
+                  className="hud-chamfer-xs min-h-[46px] w-full border border-[#00F0FF]/25 bg-[#070B12]/90 pl-10 pr-3.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none focus:ring-1 focus:ring-[#00F0FF]/40"
                 />
               </div>
             </div>
@@ -177,7 +177,7 @@ export function AuthModal({ isOpen, onClose, onSignIn, onSignUp, onNotify }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Mínimo 6 caracteres"
-                  className="hud-chamfer-xs min-h-[46px] w-full border border-[#00F0FF]/25 bg-[#070B12]/90 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7]/70 focus:outline-none focus:ring-1 focus:ring-[#A855F7]/40"
+                  className="hud-chamfer-xs min-h-[46px] w-full border border-[#00F0FF]/25 bg-[#070B12]/90 pl-10 pr-3.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7]/70 focus:outline-none focus:ring-1 focus:ring-[#A855F7]/40"
                 />
               </div>
             </div>

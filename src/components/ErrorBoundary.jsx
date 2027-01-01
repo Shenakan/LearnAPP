@@ -42,7 +42,7 @@ export class ErrorBoundary extends React.Component {
     }
 
     return (
-      <div className="min-h-screen bg-[#070B12] text-slate-100 flex items-center justify-center p-4 hud-bg-grid">
+      <div className="min-h-[100dvh] bg-[#070B12] text-slate-100 flex items-center justify-center p-4 hud-bg-grid">
         <div className="hud-chamfer w-full max-w-md border border-[#FF6B6B]/55 bg-[#0F1726]/95 p-6 shadow-glow-coral space-y-5">
           <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF8787]">
             <AlertTriangle className="h-4 w-4 text-[#FF6B6B]" />

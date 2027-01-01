@@ -5,6 +5,8 @@ import {
   Flame,
   Map,
   Timer,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { AppLogo } from './AppLogo.jsx';
 import { SegmentedBar, SyncBadge } from './HudPrimitives.jsx';
@@ -25,6 +27,8 @@ export function DesktopSidebar({
   user,
   timer,
   effectsEnabled = true,
+  isAnyAudioEnabled = true,
+  onToggleMasterMute,
   onOpenSync,
 }) {
   return (
@@ -127,11 +131,32 @@ export function DesktopSidebar({
         )}
       </nav>
 
-      {/* Pie de barra lateral: estado de sincronización */}
+      {/* Pie de barra lateral: estado de sincronización + audio */}
       <div className="border-t border-white/5 px-4 py-4 space-y-2.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <SyncBadge status={syncStatus} onClick={onOpenSync} />
-          <span className="font-mono text-[10px] text-slate-500">v1.0</span>
+          <div className="flex items-center gap-2">
+            {typeof onToggleMasterMute === 'function' && (
+              <button
+                type="button"
+                onClick={onToggleMasterMute}
+                aria-label={isAnyAudioEnabled ? 'Silenciar audio HUD' : 'Activar audio HUD'}
+                title={isAnyAudioEnabled ? 'Silenciar audio' : 'Activar audio'}
+                className={`hud-chamfer-xs flex h-8 w-8 items-center justify-center border transition ${
+                  isAnyAudioEnabled
+                    ? 'border-[#00F0FF]/35 bg-[#00F0FF]/10 text-[#9BF8FF] hover:bg-[#00F0FF]/20'
+                    : 'border-white/15 bg-white/[0.03] text-slate-500 hover:text-slate-200'
+                }`}
+              >
+                {isAnyAudioEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+              </button>
+            )}
+            <span className="font-mono text-[10px] text-slate-500">v1.0</span>
+          </div>
         </div>
         <div className="truncate font-mono text-[10px] text-slate-400">
           {user ? user.email : 'Modo offline // localStorage'}
@@ -146,45 +171,65 @@ export function MobileTopBar({
   syncStatus,
   timer,
   effectsEnabled = true,
+  isAnyAudioEnabled = true,
+  onToggleMasterMute,
   onOpenSync,
   onSelectTab,
 }) {
   return (
-    <header className="md:hidden sticky top-0 z-30 pt-safe border-b border-[#00F0FF]/20 bg-[#0A111C]/70 backdrop-blur-[8px]">
-      <div className="flex h-14 items-center justify-between px-3.5 gap-2">
+    <header className="md:hidden sticky top-0 z-30 pt-safe border-b border-[#00F0FF]/20 bg-[#0A111C]/75 backdrop-blur-md">
+      <div className="flex h-14 items-center justify-between px-3 gap-1.5">
         <button
           type="button"
           onClick={() => onSelectTab('dashboard')}
-          className="flex items-center gap-2 min-w-0"
+          className="flex items-center gap-2 min-w-0 shrink"
         >
-          <div className="hud-chamfer-xs flex h-9 w-9 shrink-0 items-center justify-center border border-[#00F0FF]/40 bg-[#070B12]/80">
-            <AppLogo size={30} mode={effectsEnabled ? 'live' : 'static'} />
+          <div className="hud-chamfer-xs flex h-8 w-8 shrink-0 items-center justify-center border border-[#00F0FF]/40 bg-[#070B12]/80">
+            <AppLogo size={26} mode={effectsEnabled ? 'live' : 'static'} />
           </div>
           <div className="truncate text-left">
-            <div className="font-mono text-xs font-bold tracking-[0.14em] text-white leading-tight">
+            <div className="font-mono text-[11px] font-bold tracking-[0.12em] text-white leading-tight truncate">
               NEURAL_OS
             </div>
-            <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#00F0FF]/75 leading-tight">
+            <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#00F0FF]/80 leading-tight truncate">
               DS &amp; AI
             </div>
           </div>
         </button>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {timer?.isRunning && (
             <button
               type="button"
               onClick={() => onSelectTab('timer')}
-              className="hud-chamfer-xs inline-flex items-center gap-1 border border-[#00F0FF]/40 bg-[#00F0FF]/10 px-2 py-1 font-mono text-[10px] font-bold text-[#9BF8FF]"
+              className="hud-chamfer-xs inline-flex h-8 items-center gap-1 border border-[#00F0FF]/40 bg-[#00F0FF]/10 px-1.5 font-mono text-[10px] font-bold text-[#9BF8FF]"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#00F0FF] animate-hud-pulse" />
               {timer.formattedTime}
             </button>
           )}
-          <div className="hud-chamfer-xs inline-flex items-center gap-1 border border-[#FF9F43]/35 bg-[#FF9F43]/10 px-2 py-1 font-mono text-[10px] font-semibold text-[#FFC991]">
+          <div className="hud-chamfer-xs inline-flex h-8 items-center gap-1 border border-[#FF9F43]/35 bg-[#FF9F43]/10 px-2 font-mono text-[10px] font-semibold text-[#FFC991]">
             <Flame className="h-3 w-3 text-[#FF9F43]" />
             <span>{streakMetrics.currentStreak}d</span>
           </div>
+          {typeof onToggleMasterMute === 'function' && (
+            <button
+              type="button"
+              onClick={onToggleMasterMute}
+              aria-label={isAnyAudioEnabled ? 'Silenciar audio HUD' : 'Activar audio HUD'}
+              className={`hud-chamfer-xs flex h-8 w-8 items-center justify-center border transition active:scale-95 ${
+                isAnyAudioEnabled
+                  ? 'border-[#00F0FF]/35 bg-[#00F0FF]/10 text-[#9BF8FF]'
+                  : 'border-white/15 bg-white/[0.03] text-slate-500'
+              }`}
+            >
+              {isAnyAudioEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
           <SyncBadge status={syncStatus} onClick={onOpenSync} compact />
         </div>
       </div>
@@ -196,9 +241,9 @@ export function MobileBottomNav({ activeTab, onSelectTab }) {
   return (
     <nav
       aria-label="Navegación principal"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe border-t border-[#00F0FF]/20 bg-[#0A111C]/70 backdrop-blur-[8px]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe border-t border-[#00F0FF]/20 bg-[#0A111C]/75 backdrop-blur-md"
     >
-      <div className="grid grid-cols-4 px-1.5 py-1.5">
+      <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
         {NAV_ITEMS.map(({ id, shortLabel, Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -206,7 +251,7 @@ export function MobileBottomNav({ activeTab, onSelectTab }) {
               key={id}
               type="button"
               onClick={() => onSelectTab(id)}
-              className={`relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-sm transition-all active:scale-95 ${
+              className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-sm transition-all active:scale-95 ${
                 isActive ? 'text-[#00F0FF]' : 'text-slate-400 hover:text-slate-200'
               }`}
             >

@@ -12,8 +12,9 @@
     background-color: #070B12;
     color: #E6EDF7;
     font-family: 'Space Grotesk', Inter, system-ui, sans-serif;
-    min-height: 100%;
+    min-height: 100dvh;
     overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -277,6 +278,14 @@
 
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-nav-safe {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-toast-safe {
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Scrollbar técnica minimalista */

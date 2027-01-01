@@ -77,6 +77,7 @@ export function RoadmapView({
   onUpdateNote,
   onAddCustomResource,
   onDeleteCustomResource,
+  onUiClick,
   focusTarget,
   onClearFocusTarget,
 }) {
@@ -137,6 +138,7 @@ export function RoadmapView({
   };
 
   const toggleModule = (moduleId) => {
+    if (typeof onUiClick === 'function') onUiClick();
     setExpandedModules((prev) => ({
       ...prev,
       [moduleId]: !prev[moduleId],
@@ -144,6 +146,7 @@ export function RoadmapView({
   };
 
   const toggleNotesDrawer = (moduleId) => {
+    if (typeof onUiClick === 'function') onUiClick();
     setOpenNotes((prev) => ({
       ...prev,
       [moduleId]: !prev[moduleId],
@@ -151,6 +154,7 @@ export function RoadmapView({
   };
 
   const toggleResourcesDrawer = (moduleId) => {
+    if (typeof onUiClick === 'function') onUiClick();
     setOpenResources((prev) => {
       const nextOpen = !prev[moduleId];
       if (!nextOpen && addingResourceFor === moduleId) {
@@ -286,7 +290,10 @@ export function RoadmapView({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setOnlyPending((v) => !v)}
+            onClick={() => {
+              if (typeof onUiClick === 'function') onUiClick();
+              setOnlyPending((v) => !v);
+            }}
             className={`hud-chamfer-xs inline-flex min-h-[40px] items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition ${
               onlyPending
                 ? 'border-[#00F0FF]/60 bg-[#00F0FF]/15 text-[#9BF8FF]'
@@ -299,14 +306,20 @@ export function RoadmapView({
 
           <button
             type="button"
-            onClick={expandAllVisible}
+            onClick={() => {
+              if (typeof onUiClick === 'function') onUiClick();
+              expandAllVisible();
+            }}
             className="hud-chamfer-xs min-h-[40px] border border-white/10 bg-[#0F1726]/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 transition hover:border-[#00F0FF]/35 hover:text-white"
           >
             Expandir
           </button>
           <button
             type="button"
-            onClick={collapseAllVisible}
+            onClick={() => {
+              if (typeof onUiClick === 'function') onUiClick();
+              collapseAllVisible();
+            }}
             className="hud-chamfer-xs min-h-[40px] border border-white/10 bg-[#0F1726]/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 transition hover:border-[#00F0FF]/35 hover:text-white"
           >
             Contraer
@@ -325,7 +338,7 @@ export function RoadmapView({
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Buscar tema o comando..."
           aria-label="Buscar en el mapa de ruta"
-          className="hud-chamfer-sm min-h-[44px] w-full border border-[#00F0FF]/25 bg-[#0F1726]/70 backdrop-blur-[8px] pl-10 pr-10 font-mono text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none focus:ring-1 focus:ring-[#00F0FF]/40"
+          className="hud-chamfer-sm min-h-[44px] w-full border border-[#00F0FF]/25 bg-[#0F1726]/70 backdrop-blur-[8px] pl-10 pr-10 font-mono text-base sm:text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none focus:ring-1 focus:ring-[#00F0FF]/40"
         />
         {isSearching && (
           <button
@@ -339,8 +352,8 @@ export function RoadmapView({
         )}
       </div>
 
-      {/* Tabs / Filtros superiores tipo píldora por Bloque */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      {/* Tabs / Filtros superiores por Bloque (grilla pareja 2x2 en móvil) */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center pb-1">
         {CURRICULUM_BLOCKS.map((block) => {
           const stats = getBlockStats(block, completedItems);
           const isActive = selectedBlockId === block.id;
@@ -348,8 +361,11 @@ export function RoadmapView({
             <button
               key={block.id}
               type="button"
-              onClick={() => onSelectBlock(block.id)}
-              className={`hud-chamfer-sm shrink-0 min-h-[44px] border px-4 py-2 font-mono text-xs transition-all flex items-center gap-2 backdrop-blur-[8px] ${
+              onClick={() => {
+                if (typeof onUiClick === 'function') onUiClick();
+                onSelectBlock(block.id);
+              }}
+              className={`hud-chamfer-sm min-h-[44px] w-full sm:w-auto border px-3.5 py-2 font-mono text-xs transition-all flex items-center justify-between sm:justify-center gap-2 backdrop-blur-[8px] ${
                 isActive
                   ? 'border-[#A855F7]/75 bg-gradient-to-r from-[#A855F7]/30 to-[#00F0FF]/15 text-white shadow-glow-violet'
                   : 'border-[#00F0FF]/20 bg-[#0F1726]/70 text-slate-300 hover:border-[#00F0FF]/45 hover:text-white'
@@ -371,8 +387,11 @@ export function RoadmapView({
 
         <button
           type="button"
-          onClick={() => onSelectBlock('all')}
-          className={`hud-chamfer-sm shrink-0 min-h-[44px] border px-4 py-2 font-mono text-xs transition-all backdrop-blur-[8px] ${
+          onClick={() => {
+            if (typeof onUiClick === 'function') onUiClick();
+            onSelectBlock('all');
+          }}
+          className={`hud-chamfer-sm min-h-[44px] w-full sm:w-auto border px-3.5 py-2 font-mono text-xs font-bold transition-all backdrop-blur-[8px] ${
             selectedBlockId === 'all'
               ? 'border-[#00F0FF]/70 bg-[#00F0FF]/20 text-white shadow-glow-cyan'
               : 'border-white/15 bg-[#0F1726]/70 text-slate-300 hover:border-[#00F0FF]/40 hover:text-white'
@@ -814,14 +833,14 @@ export function RoadmapView({
                                           }))
                                         }
                                         placeholder="Título (ej: Video de Pandas)"
-                                        className="hud-chamfer-xs min-h-[42px] border border-[#00F0FF]/25 bg-[#070B12] px-3 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none"
+                                        className="hud-chamfer-xs min-h-[42px] border border-[#00F0FF]/25 bg-[#070B12] px-3 text-base sm:text-sm text-white placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none"
                                       />
                                       <input
                                         type="text"
                                         value={resourceForm.url}
                                         onChange={(e) => handleResourceUrlChange(e.target.value)}
                                         placeholder="URL (https://...)"
-                                        className="hud-chamfer-xs min-h-[42px] border border-[#00F0FF]/25 bg-[#070B12] px-3 font-mono text-xs text-white placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none"
+                                        className="hud-chamfer-xs min-h-[42px] border border-[#00F0FF]/25 bg-[#070B12] px-3 font-mono text-base sm:text-xs text-white placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none"
                                       />
                                     </div>
 
@@ -835,7 +854,7 @@ export function RoadmapView({
                                           }))
                                         }
                                         aria-label="Tipo de recurso"
-                                        className="hud-chamfer-xs min-h-[40px] border border-white/15 bg-[#070B12] px-2.5 font-mono text-[11px] text-slate-100 focus:border-[#00F0FF]/60 focus:outline-none"
+                                        className="hud-chamfer-xs min-h-[40px] border border-white/15 bg-[#070B12] px-2.5 font-mono text-base sm:text-[11px] text-slate-100 focus:border-[#00F0FF]/60 focus:outline-none"
                                       >
                                         <option value="docs">DOCS</option>
                                         <option value="interactive">INTERACTIVE</option>
@@ -852,7 +871,7 @@ export function RoadmapView({
                                           }))
                                         }
                                         aria-label="Idioma del recurso"
-                                        className="hud-chamfer-xs min-h-[40px] border border-white/15 bg-[#070B12] px-2.5 font-mono text-[11px] text-slate-100 focus:border-[#00F0FF]/60 focus:outline-none"
+                                        className="hud-chamfer-xs min-h-[40px] border border-white/15 bg-[#070B12] px-2.5 font-mono text-base sm:text-[11px] text-slate-100 focus:border-[#00F0FF]/60 focus:outline-none"
                                       >
                                         <option value="ES">ES</option>
                                         <option value="EN">EN</option>
@@ -912,7 +931,7 @@ export function RoadmapView({
                                   onChange={(e) => onUpdateNote(mod.id, e.target.value)}
                                   rows={4}
                                   placeholder="Pega links de cursos, comandos útiles, snippets o apuntes rápidos para este módulo..."
-                                  className="hud-chamfer-sm w-full resize-y border border-[#00F0FF]/25 bg-[#070B12]/90 px-3.5 py-3 font-mono text-xs sm:text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none focus:ring-1 focus:ring-[#00F0FF]/40"
+                                  className="hud-chamfer-sm w-full resize-y border border-[#00F0FF]/25 bg-[#070B12]/90 px-3.5 py-3 font-mono text-base sm:text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-[#00F0FF]/70 focus:outline-none focus:ring-1 focus:ring-[#00F0FF]/40"
                                 />
                                 <div className="flex items-center justify-between font-mono text-[10px] text-slate-500">
                                   <span>Guardado automático local + cloud</span>

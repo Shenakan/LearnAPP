@@ -1,10 +1,10 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Info, Sparkles, AlertTriangle } from 'lucide-react';
 import { getGlobalStats } from './data/curriculum.js';
-import { playHudChime } from './lib/storage.js';
 import { useStudyProgress } from './hooks/useStudyProgress.js';
 import { usePomodoroTimer } from './hooks/usePomodoroTimer.js';
 import { useVisualEffects } from './hooks/useVisualEffects.js';
+import { useSoundEngine } from './hooks/useSoundEngine.js';
 import { DesktopSidebar, MobileBottomNav, MobileTopBar } from './components/Navigation.jsx';
 import { DashboardView } from './components/DashboardView.jsx';
 import { RoadmapView } from './components/RoadmapView.jsx';
@@ -16,6 +16,7 @@ import { TriangleWaveBackground } from './components/TriangleWaveBackground.jsx'
 
 export default function App() {
   const { effectsEnabled, prefersReducedMotion, toggleEffects } = useVisualEffects();
+  const sound = useSoundEngine();
   const [showSplash, setShowSplash] = useState(() => effectsEnabled);
   const [hasEntered, setHasEntered] = useState(() => !effectsEnabled);
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -53,18 +54,21 @@ export default function App() {
       const completedNow = progress.toggleItem(itemId);
       if (completedNow) {
         if (isBoss) {
-          playHudChime('boss');
+          sound.playCheckTone(true);
           showToast('¡Criterio de pase completado! Módulo 100% DOMINADO', 'violet');
         } else {
-          playHudChime('complete');
+          sound.playCheckTone(false);
         }
+      } else {
+        sound.playUiClick();
       }
       return completedNow;
     },
-    [progress, showToast],
+    [progress, showToast, sound],
   );
 
   const handleContinue = useCallback((nextPending) => {
+    sound.playUiClick();
     setSelectedBlockId(nextPending.blockId);
     setFocusTarget({
       blockId: nextPending.blockId,
@@ -73,26 +77,29 @@ export default function App() {
       ts: Date.now(),
     });
     setActiveTab('roadmap');
-  }, []);
+  }, [sound]);
 
   const handleOpenBlock = useCallback((blockId) => {
+    sound.playUiClick();
     setSelectedBlockId(blockId);
     setFocusTarget(null);
     setActiveTab('roadmap');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [sound]);
 
   const handleOpenSync = useCallback(() => {
+    sound.playUiClick();
     setActiveTab('settings');
     if (progress.isSupabaseConfigured && !progress.user) {
       setIsAuthModalOpen(true);
     }
-  }, [progress.isSupabaseConfigured, progress.user]);
+  }, [progress.isSupabaseConfigured, progress.user, sound]);
 
   const handleSelectTab = useCallback((tab) => {
+    sound.playUiClick();
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [sound]);
 
   const clearFocusTarget = useCallback(() => {
     setFocusTarget(null);
@@ -108,9 +115,12 @@ export default function App() {
   }, []);
 
   return (
-    <div className="relative min-h-screen text-slate-100">
+    <div className="relative min-h-[100dvh] overflow-x-hidden text-slate-100">
       {/* Fondo vivo estilo BMW Vision Next 100 ("mar de triángulos") */}
-      <TriangleWaveBackground enabled={effectsEnabled} />
+      <TriangleWaveBackground
+        enabled={effectsEnabled}
+        onBackgroundPulse={sound.playWavePulse}
+      />
 
       {/* Capas fijas de fondo técnico HUD */}
       <div
@@ -136,6 +146,8 @@ export default function App() {
         user={progress.user}
         timer={timer}
         effectsEnabled={effectsEnabled}
+        isAnyAudioEnabled={sound.isAnyAudioEnabled}
+        onToggleMasterMute={sound.toggleMasterMute}
         onOpenSync={handleOpenSync}
       />
 
@@ -145,6 +157,8 @@ export default function App() {
         syncStatus={progress.syncStatus}
         timer={timer}
         effectsEnabled={effectsEnabled}
+        isAnyAudioEnabled={sound.isAnyAudioEnabled}
+        onToggleMasterMute={sound.toggleMasterMute}
         onOpenSync={handleOpenSync}
         onSelectTab={handleSelectTab}
       />
@@ -155,7 +169,7 @@ export default function App() {
           hasEntered && effectsEnabled && !showSplash ? 'animate-hud-reveal' : ''
         }`}
       >
-        <div className="mx-auto w-full max-w-6xl px-4 py-5 pb-28 sm:px-6 sm:py-7 md:pb-12">
+        <div className="mx-auto w-full max-w-6xl px-4 py-5 pb-nav-safe sm:px-6 sm:py-7 md:pb-12">
           {activeTab === 'dashboard' && (
             <DashboardView
               completedItems={progress.completedItems}
@@ -181,6 +195,7 @@ export default function App() {
               onUpdateNote={progress.updateNote}
               onAddCustomResource={progress.addCustomResource}
               onDeleteCustomResource={progress.deleteCustomResource}
+              onUiClick={sound.playUiClick}
               focusTarget={focusTarget}
               onClearFocusTarget={clearFocusTarget}
             />
@@ -216,6 +231,12 @@ export default function App() {
               prefersReducedMotion={prefersReducedMotion}
               onToggleEffects={toggleEffects}
               onReplaySplash={handleReplaySplash}
+              hudSoundEnabled={sound.hudSoundEnabled}
+              ambientEnabled={sound.ambientEnabled}
+              audioUnlocked={sound.audioUnlocked}
+              onToggleHudSound={sound.toggleHudSound}
+              onToggleAmbient={sound.toggleAmbient}
+              onTestIntroSound={sound.playSplashIntro}
               onNotify={showToast}
             />
           )}
@@ -226,7 +247,12 @@ export default function App() {
       <MobileBottomNav activeTab={activeTab} onSelectTab={handleSelectTab} />
 
       {/* Splash Screen de entrada (no bloquea la carga de Supabase en segundo plano) */}
-      {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
+      {showSplash && (
+        <SplashScreen
+          onComplete={handleSplashComplete}
+          onStartSound={sound.playSplashIntro}
+        />
+      )}
 
       {/* Modal de Autenticación HUD */}
       <AuthModal
@@ -239,7 +265,7 @@ export default function App() {
 
       {/* Toast HUD */}
       {toast && (
-        <div className="fixed bottom-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:translate-x-0 animate-hud-fade-up">
+        <div className="fixed bottom-toast-safe left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:translate-x-0 animate-hud-fade-up">
           <div
             className={`hud-chamfer-sm flex items-center gap-2.5 border px-4 py-3 font-mono text-xs shadow-xl backdrop-blur-[8px] ${
               toast.variant === 'violet'

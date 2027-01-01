@@ -1,16 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppLogo } from './AppLogo.jsx';
 
-export function SplashScreen({ onComplete }) {
+export function SplashScreen({ onComplete, onStartSound }) {
   const [phase, setPhase] = useState('init'); // 'init' | 'ready' | 'exit'
   const phaseRef = useRef('init');
   const finishedRef = useRef(false);
   const timersRef = useRef([]);
   const onCompleteRef = useRef(onComplete);
+  const onStartSoundRef = useRef(onStartSound);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
+
+  useEffect(() => {
+    onStartSoundRef.current = onStartSound;
+  }, [onStartSound]);
 
   const clearAllTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -39,6 +44,10 @@ export function SplashScreen({ onComplete }) {
 
   // Ejecutar la secuencia una sola vez al montar (nunca se reinicia por cambios de phase o re-renders)
   useEffect(() => {
+    if (typeof onStartSoundRef.current === 'function') {
+      onStartSoundRef.current();
+    }
+
     const tReady = window.setTimeout(() => {
       if (finishedRef.current || phaseRef.current === 'exit') return;
       phaseRef.current = 'ready';
