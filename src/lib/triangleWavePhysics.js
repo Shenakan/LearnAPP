@@ -36,7 +36,7 @@ export function getSyncedBreathFactor(elapsedSec) {
 }
 
 export function computeBreathingOpen(elapsedSec, distFromCenter = 0) {
-  const wave = 0.5 + 0.5 * Math.sin(elapsedSec * BREATH_FREQ - distFromCenter * 0.0045);
+  const wave = 0.5 + 0.5 * Math.sin(elapsedSec * BREATH_FREQ - distFromCenter * 0.0018);
   return BREATH_MIN_OPEN + wave * (BREATH_MAX_OPEN - BREATH_MIN_OPEN);
 }
 

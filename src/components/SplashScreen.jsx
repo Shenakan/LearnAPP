@@ -1,13 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppLogo } from './AppLogo.jsx';
 
-export function SplashScreen({ onComplete, onStartSound }) {
+export function SplashScreen({
+  onComplete,
+  onStartSound,
+  audioUnlocked = false,
+  hudSoundEnabled = true,
+}) {
   const [phase, setPhase] = useState('init'); // 'init' | 'ready' | 'exit'
   const phaseRef = useRef('init');
   const finishedRef = useRef(false);
   const timersRef = useRef([]);
   const onCompleteRef = useRef(onComplete);
   const onStartSoundRef = useRef(onStartSound);
+  const audioUnlockedRef = useRef(audioUnlocked);
+  const hudSoundEnabledRef = useRef(hudSoundEnabled);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -16,6 +23,14 @@ export function SplashScreen({ onComplete, onStartSound }) {
   useEffect(() => {
     onStartSoundRef.current = onStartSound;
   }, [onStartSound]);
+
+  useEffect(() => {
+    audioUnlockedRef.current = audioUnlocked;
+  }, [audioUnlocked]);
+
+  useEffect(() => {
+    hudSoundEnabledRef.current = hudSoundEnabled;
+  }, [hudSoundEnabled]);
 
   const clearAllTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -35,6 +50,13 @@ export function SplashScreen({ onComplete, onStartSound }) {
 
   const handleSkip = useCallback(() => {
     if (finishedRef.current || phaseRef.current === 'exit') return;
+    if (
+      typeof onStartSoundRef.current === 'function' &&
+      hudSoundEnabledRef.current &&
+      !audioUnlockedRef.current
+    ) {
+      onStartSoundRef.current(true);
+    }
     clearAllTimers();
     phaseRef.current = 'exit';
     setPhase('exit');
@@ -127,8 +149,10 @@ export function SplashScreen({ onComplete, onStartSound }) {
         </div>
       </div>
 
-      <span className="absolute bottom-8 pb-safe font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
-        Toca para saltar
+      <span className="absolute bottom-8 pb-safe font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+        {hudSoundEnabled && !audioUnlocked
+          ? 'Toca para activar audio y entrar'
+          : 'Toca para saltar'}
       </span>
     </div>
   );

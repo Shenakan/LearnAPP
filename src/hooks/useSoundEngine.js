@@ -4,7 +4,7 @@ import { getSyncedBreathFactor } from '../lib/triangleWavePhysics.js';
 export const SOUND_HUD_STORAGE_KEY = 'neural_os_sound_hud_v1';
 export const SOUND_AMBIENT_STORAGE_KEY = 'neural_os_sound_ambient_v1';
 
-// Escala pentatónica de Re menor (en armonía con el drone ambiental en D2 / A2 / D3)
+// Escala pentatónica de Re menor (en armonía con el drone ambiental D2 / D3 / A3 / D4)
 const WAVE_PULSE_NOTES = [293.66, 329.63, 440.0, 523.25, 587.33];
 
 function readBooleanPref(key, fallback = true) {
@@ -27,6 +27,36 @@ function saveBooleanPref(key, enabled) {
   }
 }
 
+// Genera 3s de ruido rosa suave para la capa de "aire" en la respiración electrónica
+function createPinkNoiseBuffer(ctx) {
+  const sampleRate = ctx.sampleRate || 44100;
+  const length = sampleRate * 3;
+  const buffer = ctx.createBuffer(1, length, sampleRate);
+  const data = buffer.getChannelData(0);
+
+  let b0 = 0;
+  let b1 = 0;
+  let b2 = 0;
+  let b3 = 0;
+  let b4 = 0;
+  let b5 = 0;
+  let b6 = 0;
+
+  for (let i = 0; i < length; i += 1) {
+    const white = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + white * 0.0555179;
+    b1 = 0.99332 * b1 + white * 0.0750759;
+    b2 = 0.96900 * b2 + white * 0.1538520;
+    b3 = 0.86650 * b3 + white * 0.3104856;
+    b4 = 0.55000 * b4 + white * 0.5329522;
+    b5 = -0.7616 * b5 - white * 0.0168980;
+    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+    b6 = white * 0.115926;
+  }
+
+  return buffer;
+}
+
 export function useSoundEngine() {
   const [hudSoundEnabled, setHudSoundEnabledState] = useState(() =>
     readBooleanPref(SOUND_HUD_STORAGE_KEY, true),
@@ -43,7 +73,8 @@ export function useSoundEngine() {
   const ambientNodesRef = useRef(null);
   const breathIntervalRef = useRef(null);
   const waveNoteIdxRef = useRef(0);
-  const introPlayedOnBootRef = useRef(false);
+  // Si el navegador bloquea el autoplay al abrir la app, el intro se dispara en el primer toque
+  const pendingBootIntroRef = useRef(false);
   const lastMutedSnapshotRef = useRef({ hud: true, ambient: true });
 
   useEffect(() => {
@@ -62,14 +93,14 @@ export function useSoundEngine() {
     if (!ctxRef.current) {
       const ctx = new AudioCtx();
       const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-18, ctx.currentTime);
-      compressor.knee.setValueAtTime(16, ctx.currentTime);
-      compressor.ratio.setValueAtTime(4, ctx.currentTime);
-      compressor.attack.setValueAtTime(0.005, ctx.currentTime);
-      compressor.release.setValueAtTime(0.18, ctx.currentTime);
+      compressor.threshold.setValueAtTime(-16, ctx.currentTime);
+      compressor.knee.setValueAtTime(14, ctx.currentTime);
+      compressor.ratio.setValueAtTime(3.5, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.004, ctx.currentTime);
+      compressor.release.setValueAtTime(0.16, ctx.currentTime);
 
       const master = ctx.createGain();
-      master.gain.setValueAtTime(0.72, ctx.currentTime);
+      master.gain.setValueAtTime(0.88, ctx.currentTime);
 
       master.connect(compressor);
       compressor.connect(ctx.destination);
@@ -87,129 +118,241 @@ export function useSoundEngine() {
     if (!ctx || !master) return null;
     if (ambientNodesRef.current) return ambientNodesRef.current;
 
+    // 1. Pad armónico cálido audible tanto en parlantes de celular como en auriculares
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(240, ctx.currentTime);
-    filter.Q.setValueAtTime(2.4, ctx.currentTime);
+    filter.frequency.setValueAtTime(420, ctx.currentTime);
+    filter.Q.setValueAtTime(2.8, ctx.currentTime);
 
     const ambientGain = ctx.createGain();
     ambientGain.gain.setValueAtTime(0.0001, ctx.currentTime);
 
-    // Acorde abierto en Re (D2 + A2 + D3) levemente desafinado para calidez analógica
-    const osc1 = ctx.createOscillator();
-    osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(73.42, ctx.currentTime);
-    const g1 = ctx.createGain();
-    g1.gain.setValueAtTime(0.55, ctx.currentTime);
+    const oscDefs = [
+      { type: 'sine', freq: 73.42, detune: 0, gain: 0.26 }, // D2 base cálida
+      { type: 'sine', freq: 146.83, detune: 0, gain: 0.46 }, // D3 núcleo audible en iPhone
+      { type: 'triangle', freq: 220.0, detune: 4.0, gain: 0.36 }, // A3 quinta resonante
+      { type: 'sine', freq: 293.66, detune: -4.0, gain: 0.24 }, // D4 brillo armónico
+    ];
 
-    const osc2 = ctx.createOscillator();
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(110.0, ctx.currentTime);
-    osc2.detune.setValueAtTime(3.2, ctx.currentTime);
-    const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.28, ctx.currentTime);
+    const oscillators = oscDefs.map((def) => {
+      const osc = ctx.createOscillator();
+      osc.type = def.type;
+      osc.frequency.setValueAtTime(def.freq, ctx.currentTime);
+      if (def.detune) osc.detune.setValueAtTime(def.detune, ctx.currentTime);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(def.gain, ctx.currentTime);
+      osc.connect(g).connect(filter);
+      osc.start();
+      return osc;
+    });
 
-    const osc3 = ctx.createOscillator();
-    osc3.type = 'sine';
-    osc3.frequency.setValueAtTime(146.83, ctx.currentTime);
-    osc3.detune.setValueAtTime(-4.0, ctx.currentTime);
-    const g3 = ctx.createGain();
-    g3.gain.setValueAtTime(0.22, ctx.currentTime);
-
-    osc1.connect(g1).connect(filter);
-    osc2.connect(g2).connect(filter);
-    osc3.connect(g3).connect(filter);
     filter.connect(ambientGain).connect(master);
 
-    osc1.start();
-    osc2.start();
-    osc3.start();
+    // 2. Capa sutil de "aire" de respiración (ruido rosa filtrado en sincronía)
+    const noiseSource = ctx.createBufferSource();
+    noiseSource.buffer = createPinkNoiseBuffer(ctx);
+    noiseSource.loop = true;
+
+    const breathFilter = ctx.createBiquadFilter();
+    breathFilter.type = 'bandpass';
+    breathFilter.frequency.setValueAtTime(620, ctx.currentTime);
+    breathFilter.Q.setValueAtTime(1.8, ctx.currentTime);
+
+    const breathGain = ctx.createGain();
+    breathGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+    noiseSource.connect(breathFilter).connect(breathGain).connect(master);
+    noiseSource.start();
 
     ambientNodesRef.current = {
       filter,
       ambientGain,
-      oscillators: [osc1, osc2, osc3],
+      breathFilter,
+      breathGain,
+      oscillators,
+      noiseSource,
     };
     return ambientNodesRef.current;
   }, []);
 
-  const syncAmbientState = useCallback(() => {
-    const ctx = ctxRef.current;
-    if (!ctx) return;
+  const applyBreathModulation = useCallback((immediate = false) => {
+    const c = ctxRef.current;
+    const g = ambientNodesRef.current;
+    if (!c || !g || c.state !== 'running') return;
 
-    const shouldPlay =
-      ambientEnabledRef.current &&
-      ctx.state === 'running' &&
-      (typeof document === 'undefined' || document.visibilityState !== 'hidden');
-
-    if (shouldPlay) {
-      const graph = ensureAmbientGraph();
-      if (!graph) return;
-
-      if (!breathIntervalRef.current) {
-        const updateBreath = () => {
-          const c = ctxRef.current;
-          const g = ambientNodesRef.current;
-          if (!c || !g || c.state !== 'running') return;
-          if (!ambientEnabledRef.current || document.visibilityState === 'hidden') {
-            g.ambientGain.gain.setTargetAtTime(0.0001, c.currentTime, 0.25);
-            return;
-          }
-          // Sincronizado con la misma frecuencia (Math.sin(t * 1.5)) del fondo triangular
-          const phase = getSyncedBreathFactor(performance.now() / 1000);
-          const cutoff = 190 + phase * 370; // 190Hz (exhalar) -> 560Hz (inhalar)
-          const targetGain = 0.014 + phase * 0.024; // muy suave y no invasivo
-          g.filter.frequency.setTargetAtTime(cutoff, c.currentTime, 0.14);
-          g.ambientGain.gain.setTargetAtTime(targetGain, c.currentTime, 0.22);
-        };
-        updateBreath();
-        breathIntervalRef.current = window.setInterval(updateBreath, 66);
-      }
-    } else {
-      if (breathIntervalRef.current) {
-        window.clearInterval(breathIntervalRef.current);
-        breathIntervalRef.current = null;
-      }
-      if (ambientNodesRef.current) {
-        ambientNodesRef.current.ambientGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.22);
-      }
+    if (!ambientEnabledRef.current || document.visibilityState === 'hidden') {
+      g.ambientGain.gain.setTargetAtTime(0.0001, c.currentTime, 0.16);
+      g.breathGain.gain.setTargetAtTime(0.0001, c.currentTime, 0.14);
+      return;
     }
-  }, [ensureAmbientGraph]);
+
+    // Misma fase global exacta (Math.sin(t * 1.5)) que TriangleWaveBackground
+    const phase = getSyncedBreathFactor(performance.now() / 1000);
+    const padCutoff = 260 + phase * 1020; // 260Hz (exhalar) -> 1280Hz (inhalar)
+    const padGain = 0.048 + phase * 0.127; // volumen presente y orgánico (0.048 -> 0.175)
+
+    const airPhase = Math.pow(phase, 1.6);
+    const airCutoff = 420 + airPhase * 930; // 420Hz -> 1350Hz
+    const airGain = 0.005 + airPhase * 0.041; // 0.005 -> 0.046
+
+    const now = c.currentTime;
+    if (immediate) {
+      g.filter.frequency.setValueAtTime(padCutoff, now);
+      g.breathFilter.frequency.setValueAtTime(airCutoff, now);
+      g.ambientGain.gain.cancelScheduledValues(now);
+      g.breathGain.gain.cancelScheduledValues(now);
+      g.ambientGain.gain.setValueAtTime(0.001, now);
+      g.breathGain.gain.setValueAtTime(0.001, now);
+      g.ambientGain.gain.linearRampToValueAtTime(padGain, now + 0.15);
+      g.breathGain.gain.linearRampToValueAtTime(airGain, now + 0.15);
+    } else {
+      g.filter.frequency.setTargetAtTime(padCutoff, now, 0.045);
+      g.ambientGain.gain.setTargetAtTime(padGain, now, 0.045);
+      g.breathFilter.frequency.setTargetAtTime(airCutoff, now, 0.045);
+      g.breathGain.gain.setTargetAtTime(airGain, now, 0.045);
+    }
+  }, []);
+
+  const syncAmbientState = useCallback(
+    (immediate = false) => {
+      const ctx = ctxRef.current;
+      if (!ctx) return;
+
+      const shouldPlay =
+        ambientEnabledRef.current &&
+        ctx.state === 'running' &&
+        (typeof document === 'undefined' || document.visibilityState !== 'hidden');
+
+      if (shouldPlay) {
+        const graph = ensureAmbientGraph();
+        if (!graph) return;
+
+        if (!breathIntervalRef.current) {
+          applyBreathModulation(immediate);
+          breathIntervalRef.current = window.setInterval(() => {
+            applyBreathModulation(false);
+          }, 33); // ~30Hz para seguimiento fino de la respiración visual
+        } else if (immediate) {
+          applyBreathModulation(true);
+        }
+      } else {
+        if (breathIntervalRef.current) {
+          window.clearInterval(breathIntervalRef.current);
+          breathIntervalRef.current = null;
+        }
+        if (ambientNodesRef.current) {
+          ambientNodesRef.current.ambientGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.16);
+          ambientNodesRef.current.breathGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.14);
+        }
+      }
+    },
+    [applyBreathModulation, ensureAmbientGraph],
+  );
+
+  const scheduleIntroSynth = useCallback((ctx) => {
+    if (!ctx || !masterGainRef.current || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const master = masterGainRef.current;
+
+    // Sweep futurista con armónicos claros para parlantes de celular y PC (~1.5s)
+    const sweepFilter = ctx.createBiquadFilter();
+    sweepFilter.type = 'lowpass';
+    sweepFilter.frequency.setValueAtTime(300, now);
+    sweepFilter.frequency.exponentialRampToValueAtTime(2200, now + 1.12);
+    sweepFilter.Q.setValueAtTime(3.0, now);
+
+    const sweepGain = ctx.createGain();
+    sweepGain.gain.setValueAtTime(0.0001, now);
+    sweepGain.gain.exponentialRampToValueAtTime(0.18, now + 0.32);
+    sweepGain.gain.exponentialRampToValueAtTime(0.085, now + 1.12);
+    sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.52);
+
+    const baseOsc = ctx.createOscillator();
+    baseOsc.type = 'sine';
+    baseOsc.frequency.setValueAtTime(146.83, now);
+    baseOsc.frequency.exponentialRampToValueAtTime(293.66, now + 1.12);
+
+    const harmOsc = ctx.createOscillator();
+    harmOsc.type = 'triangle';
+    harmOsc.frequency.setValueAtTime(220.0, now);
+    harmOsc.frequency.exponentialRampToValueAtTime(440.0, now + 1.12);
+
+    const harmGain = ctx.createGain();
+    harmGain.gain.setValueAtTime(0.45, now);
+
+    baseOsc.connect(sweepFilter);
+    harmOsc.connect(harmGain).connect(sweepFilter);
+    sweepFilter.connect(sweepGain).connect(master);
+
+    baseOsc.start(now);
+    harmOsc.start(now);
+    baseOsc.stop(now + 1.56);
+    harmOsc.stop(now + 1.56);
+
+    // Chime cristalino al aparecer SYSTEM READY (~1.12s)
+    const chimeStart = now + 1.12;
+    [587.33, 880.0, 1174.66].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, chimeStart + idx * 0.055);
+      gain.gain.setValueAtTime(0.0001, chimeStart + idx * 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.13 - idx * 0.02, chimeStart + idx * 0.055 + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, chimeStart + idx * 0.055 + 0.56);
+      osc.connect(gain).connect(master);
+      osc.start(chimeStart + idx * 0.055);
+      osc.stop(chimeStart + idx * 0.055 + 0.6);
+    });
+  }, []);
 
   const unlockAudio = useCallback(() => {
     const ctx = ensureAudioContext();
     if (!ctx) return null;
 
-    const finishUnlock = () => {
+    // Pulso silencioso síncrono (clave para desbloquear audio al instante en iOS Safari)
+    const triggerSilentBuffer = () => {
+      try {
+        const buffer = ctx.createBuffer(1, 1, 22050);
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.start(0);
+      } catch {
+        // Ignora si no se permite el buffer silencioso
+      }
+    };
+
+    const activateImmediately = () => {
       if (ctx.state === 'running') {
         setAudioUnlocked(true);
-        syncAmbientState();
+        if (ambientEnabledRef.current) {
+          ensureAmbientGraph();
+          syncAmbientState(true);
+        }
+        if (pendingBootIntroRef.current && hudEnabledRef.current) {
+          pendingBootIntroRef.current = false;
+          scheduleIntroSynth(ctx);
+        }
       }
     };
 
     if (ctx.state === 'suspended') {
+      triggerSilentBuffer();
+      if (ambientEnabledRef.current) {
+        ensureAmbientGraph();
+      }
       ctx
         .resume()
         .then(() => {
-          // Pulso silencioso de 1 muestra para desbloquear audio en iOS Safari
-          try {
-            const buffer = ctx.createBuffer(1, 1, 22050);
-            const source = ctx.createBufferSource();
-            source.buffer = buffer;
-            source.connect(ctx.destination);
-            source.start(0);
-          } catch {
-            // Ignora si no se permite el buffer silencioso
-          }
-          finishUnlock();
+          activateImmediately();
         })
         .catch(() => {});
     } else {
-      finishUnlock();
+      activateImmediately();
     }
 
     return ctx;
-  }, [ensureAudioContext, syncAmbientState]);
+  }, [ensureAmbientGraph, ensureAudioContext, scheduleIntroSynth, syncAmbientState]);
 
   // Desbloquear automáticamente en el primer gesto del usuario (iOS Safari + Chrome)
   useEffect(() => {
@@ -217,29 +360,33 @@ export function useSoundEngine() {
 
     const handleFirstGesture = () => {
       unlockAudio();
-      if (ctxRef.current?.state === 'running') {
-        window.removeEventListener('pointerdown', handleFirstGesture);
+      if (ctxRef.current?.state === 'running' && !pendingBootIntroRef.current) {
         window.removeEventListener('touchstart', handleFirstGesture);
-        window.removeEventListener('keydown', handleFirstGesture);
+        window.removeEventListener('pointerdown', handleFirstGesture);
         window.removeEventListener('click', handleFirstGesture);
+        window.removeEventListener('keydown', handleFirstGesture);
       }
     };
 
-    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
     window.addEventListener('touchstart', handleFirstGesture, { passive: true });
-    window.addEventListener('keydown', handleFirstGesture, { passive: true });
+    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
     window.addEventListener('click', handleFirstGesture, { passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { passive: true });
 
     const handleVisibility = () => {
-      syncAmbientState();
+      if (document.visibilityState === 'visible') {
+        syncAmbientState(true);
+      } else {
+        syncAmbientState(false);
+      }
     };
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      window.removeEventListener('pointerdown', handleFirstGesture);
       window.removeEventListener('touchstart', handleFirstGesture);
-      window.removeEventListener('keydown', handleFirstGesture);
+      window.removeEventListener('pointerdown', handleFirstGesture);
       window.removeEventListener('click', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
       document.removeEventListener('visibilitychange', handleVisibility);
       if (breathIntervalRef.current) {
         window.clearInterval(breathIntervalRef.current);
@@ -253,6 +400,11 @@ export function useSoundEngine() {
             // Ya detenido
           }
         }
+        try {
+          ambientNodesRef.current.noiseSource.stop();
+        } catch {
+          // Ya detenido
+        }
         ambientNodesRef.current = null;
       }
       if (ctxRef.current) {
@@ -264,84 +416,51 @@ export function useSoundEngine() {
 
   // Re-sincronizar drone cuando cambia la preferencia del usuario
   useEffect(() => {
-    syncAmbientState();
+    syncAmbientState(ambientEnabled);
   }, [ambientEnabled, syncAmbientState]);
 
   const playSplashIntro = useCallback(
     (force = false) => {
-      if (!force && !hudEnabledRef.current) return;
-      const ctx = force ? unlockAudio() : ensureAudioContext();
-      if (!ctx || !masterGainRef.current) return;
+      if (!force && !hudEnabledRef.current) {
+        pendingBootIntroRef.current = false;
+        return;
+      }
 
-      const scheduleIntro = () => {
-        if (ctx.state !== 'running') return;
-        const now = ctx.currentTime;
-        const master = masterGainRef.current;
+      if (!force) {
+        pendingBootIntroRef.current = true;
+      }
 
-        // Sweep futurista suave (1.45s) + filtro ascendente
-        const sweepFilter = ctx.createBiquadFilter();
-        sweepFilter.type = 'lowpass';
-        sweepFilter.frequency.setValueAtTime(260, now);
-        sweepFilter.frequency.exponentialRampToValueAtTime(1850, now + 1.15);
-        sweepFilter.Q.setValueAtTime(3.2, now);
-
-        const sweepGain = ctx.createGain();
-        sweepGain.gain.setValueAtTime(0.0001, now);
-        sweepGain.gain.exponentialRampToValueAtTime(0.09, now + 0.35);
-        sweepGain.gain.exponentialRampToValueAtTime(0.04, now + 1.15);
-        sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.52);
-
-        const baseOsc = ctx.createOscillator();
-        baseOsc.type = 'sine';
-        baseOsc.frequency.setValueAtTime(110, now);
-        baseOsc.frequency.exponentialRampToValueAtTime(293.66, now + 1.15);
-
-        const harmOsc = ctx.createOscillator();
-        harmOsc.type = 'triangle';
-        harmOsc.frequency.setValueAtTime(165, now);
-        harmOsc.frequency.exponentialRampToValueAtTime(440, now + 1.15);
-
-        const harmGain = ctx.createGain();
-        harmGain.gain.setValueAtTime(0.32, now);
-
-        baseOsc.connect(sweepFilter);
-        harmOsc.connect(harmGain).connect(sweepFilter);
-        sweepFilter.connect(sweepGain).connect(master);
-
-        baseOsc.start(now);
-        harmOsc.start(now);
-        baseOsc.stop(now + 1.55);
-        harmOsc.stop(now + 1.55);
-
-        // Chime cristalino cuando aparece SYSTEM READY (~1.12s)
-        const chimeStart = now + 1.12;
-        [659.25, 987.77].forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, chimeStart + idx * 0.06);
-          gain.gain.setValueAtTime(0.0001, chimeStart + idx * 0.06);
-          gain.gain.exponentialRampToValueAtTime(0.065, chimeStart + idx * 0.06 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, chimeStart + idx * 0.06 + 0.52);
-          osc.connect(gain).connect(master);
-          osc.start(chimeStart + idx * 0.06);
-          osc.stop(chimeStart + idx * 0.06 + 0.55);
-        });
-      };
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
 
       if (ctx.state === 'running') {
-        scheduleIntro();
-      } else if (force) {
-        ctx.resume().then(() => {
-          setAudioUnlocked(true);
-          syncAmbientState();
-          scheduleIntro();
-        }).catch(() => {});
-      } else if (!introPlayedOnBootRef.current) {
-        introPlayedOnBootRef.current = true;
+        pendingBootIntroRef.current = false;
+        setAudioUnlocked(true);
+        if (ambientEnabledRef.current) {
+          ensureAmbientGraph();
+          syncAmbientState(true);
+        }
+        scheduleIntroSynth(ctx);
+      } else {
+        // Intentar reproducir automáticamente; si el navegador lo bloquea, pendingBootIntroRef
+        // garantiza que se dispare en el primer toque/clic del usuario.
+        ctx
+          .resume()
+          .then(() => {
+            if (ctx.state === 'running') {
+              pendingBootIntroRef.current = false;
+              setAudioUnlocked(true);
+              if (ambientEnabledRef.current) {
+                ensureAmbientGraph();
+                syncAmbientState(true);
+              }
+              scheduleIntroSynth(ctx);
+            }
+          })
+          .catch(() => {});
       }
     },
-    [ensureAudioContext, syncAmbientState, unlockAudio],
+    [ensureAmbientGraph, ensureAudioContext, scheduleIntroSynth, syncAmbientState],
   );
 
   const playUiClick = useCallback(() => {
@@ -352,17 +471,17 @@ export function useSoundEngine() {
     const now = ctx.currentTime;
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.setValueAtTime(1450, now);
     filter.Q.setValueAtTime(1.8, now);
 
     const osc = ctx.createOscillator();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1350, now);
+    osc.frequency.setValueAtTime(1380, now);
     osc.frequency.exponentialRampToValueAtTime(720, now + 0.042);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.055, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.085, now + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.048);
 
     osc.connect(filter).connect(gain).connect(masterGainRef.current);
@@ -379,7 +498,7 @@ export function useSoundEngine() {
       const now = ctx.currentTime;
       const notes = isBoss ? [587.33, 880.0, 1174.66] : [587.33, 880.0];
       const spacing = isBoss ? 0.085 : 0.065;
-      const duration = isBoss ? 0.34 : 0.22;
+      const duration = isBoss ? 0.36 : 0.24;
 
       notes.forEach((freq, idx) => {
         const start = now + idx * spacing;
@@ -389,7 +508,7 @@ export function useSoundEngine() {
         osc.frequency.setValueAtTime(freq, start);
 
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(isBoss ? 0.075 : 0.06, start + 0.014);
+        gain.gain.exponentialRampToValueAtTime(isBoss ? 0.115 : 0.095, start + 0.014);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
         osc.connect(gain).connect(masterGainRef.current);
@@ -412,25 +531,25 @@ export function useSoundEngine() {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(baseFreq * 3.2, now);
-    filter.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, now + 0.85);
-    filter.Q.setValueAtTime(4.2, now);
+    filter.frequency.setValueAtTime(baseFreq * 3.4, now);
+    filter.frequency.exponentialRampToValueAtTime(baseFreq * 0.95, now + 0.88);
+    filter.Q.setValueAtTime(4.0, now);
 
     const osc = ctx.createOscillator();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.985, now + 0.85);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.985, now + 0.88);
 
     const overtone = ctx.createOscillator();
     overtone.type = 'triangle';
     overtone.frequency.setValueAtTime(baseFreq * 1.5, now);
     const overtoneGain = ctx.createGain();
-    overtoneGain.gain.setValueAtTime(0.22, now);
+    overtoneGain.gain.setValueAtTime(0.28, now);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.052, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.92);
+    gain.gain.exponentialRampToValueAtTime(0.105, now + 0.028);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
 
     osc.connect(filter);
     overtone.connect(overtoneGain).connect(filter);
@@ -438,8 +557,8 @@ export function useSoundEngine() {
 
     osc.start(now);
     overtone.start(now);
-    osc.stop(now + 0.95);
-    overtone.stop(now + 0.95);
+    osc.stop(now + 0.98);
+    overtone.stop(now + 0.98);
   }, [unlockAudio]);
 
   const setHudSoundEnabled = useCallback(
@@ -449,6 +568,8 @@ export function useSoundEngine() {
       saveBooleanPref(SOUND_HUD_STORAGE_KEY, enabled);
       if (enabled) {
         unlockAudio();
+      } else {
+        pendingBootIntroRef.current = false;
       }
     },
     [unlockAudio],
@@ -462,7 +583,7 @@ export function useSoundEngine() {
       if (enabled) {
         unlockAudio();
       }
-      syncAmbientState();
+      syncAmbientState(enabled);
     },
     [syncAmbientState, unlockAudio],
   );

@@ -251,6 +251,8 @@ export default function App() {
         <SplashScreen
           onComplete={handleSplashComplete}
           onStartSound={sound.playSplashIntro}
+          audioUnlocked={sound.audioUnlocked}
+          hudSoundEnabled={sound.hudSoundEnabled}
         />
       )}
 
